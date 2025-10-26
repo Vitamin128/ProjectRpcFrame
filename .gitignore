@@ -7,8 +7,10 @@ bin-release/
 # Other files and folders
 .settings/
 
-.build/
-.muduo/
+build/
+muduo/
+
+demo
 # Executables
 *.swf
 *.air
