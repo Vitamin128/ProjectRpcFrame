@@ -2,29 +2,43 @@
 #include<string>
 #include<jsoncpp/json/json.h>
 using namespace std;
+void deserialize(const string& json_string)
+{
+    Json::Value root;
+    Json::CharReaderBuilder builder;
+    string err;
+
+    unique_ptr<Json::CharReader> reader(builder.newCharReader());
+
+    bool ret=reader->parse(json_string.c_str(),json_string.c_str()+json_string.size(),&root,&err);
+
+    if(!ret)
+    {
+        cerr<<"Json Parse error"<<endl;
+    }
+    string name=root["name"].asString();
+    int age=root["age"].asInt();
+
+    cout<<name<<":"<<age<<endl;
+    
+}
+
 void serialize()
 {
-    // const char* name="小明";
-    // int age=20;
-    // const char* sex="男";
-    // float score[3]={88,77.5,66};
-    // Json::Value student;
-    // student["姓名"]=name;
-    // student["性别"]=sex;
-    // student["年龄"]=age;
-    // student["成绩"].append(score[0]);
-    // student["成绩"].append(score[1]);
-    // student["成绩"].append(score[2]);
+    // string name="Alice";
+    // int age=10;
+    // Json::Value root;
+    // root["name"]=name;
+    // root["age"]=age;
+    // Json::StreamWriterBuilder builder;
+    // string json_string=Json::writeString(builder,root);
+    // cout<<json_string<<endl;
+    // deserialize(json_string);
 
-    // Json::StreamWriterBuilder swb;
-    // swb["emitUTF8"] = true;  
-    // swb["indentation"] = "    ";
-    // Json::StreamWriter* sw=swb.newStreamWriter();
-    // sw->write(student,&std::cout);
-    Json::Value obj;
-    obj["name"]="刘备";
-    string out=obj.toStyledString();
-    cout<<out<<endl;
+    string json="{\"name\":\"小明\",\"age\":18}";
+    Json::Value root;
+    deserialize(json);
+
 }
 int main()
 {
