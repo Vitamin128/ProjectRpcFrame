@@ -10,7 +10,7 @@ bin-release/
 build/
 muduo/
 
-demo
+# demo
 # Executables
 *.swf
 *.air
