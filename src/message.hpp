@@ -152,4 +152,46 @@ namespace gchrpc
             _body[KEY_TOPIC_MSG]=msg;
         }
     };
+
+    class ServiceRequest:public JsonRequest{
+        public:
+        using ptr=std::shared_ptr<ServiceRequest>;
+        virtual bool check() override{
+            if(_body[KEY_METHOD].isNull()==true||
+            _body[KEY_METHOD].isString()==false)
+            {
+                ELOG("服务请求中没有方法名称或方法名称类型错误!");
+                return false;
+            }
+            if(_body[KEY_OPTYPE].isNull()==true||
+            _body[KEY_OPTYPE].isIntegral()==false)
+            {
+                ELOG("服务请求中没有操作类型或操作类型的类型错误!");
+                return false;
+            }
+            if(_body[KEY_OPTYPE].asInt()!=(int)(ServiceOptype::SERVICE_DISCOVERY)&&
+            (_body[KEY_HOST].isNull()==true||
+            _body[KEY_HOST].isObject()==false||
+            _body[KEY_HOST][KEY_HOST_IP].isNull()==true||
+            _body[KEY_HOST][KEY_HOST_IP].isString()==false||
+            _body[KEY_HOST][KEY_HOST_PORT].isNull()==true||
+            _body[KEY_HOST][KEY_HOST_PORT].isIntegral()==false))
+            {
+                ELOG("服务请求中主题地址错误!");
+                return false;
+            }
+            return true;
+        }
+
+        std::string method()
+        {
+            return _body[KEY_METHOD].asString();
+        }
+        void setMethod(const std::string& name)
+        {
+            _body[KEY_METHOD]=name;
+        }
+
+        
+    };
 }

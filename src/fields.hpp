@@ -3,6 +3,8 @@
 #include <unordered_map>
 namespace gchrpc
 {
+
+//_body中的key值
 #define KEY_METHOD "method"
 #define KEY_PARAMS "parameters"
 #define KEY_TOPIC_KEY "topic_key"
@@ -13,6 +15,8 @@ namespace gchrpc
 #define KEY_HOST_PORT "port"
 #define KEY_RCODE "rcode"
 #define KEY_RESULT "result"
+
+    //message类型分别为RPC请求和回复,TOPIC请求和回复,SERVICE请求和回复
     enum class MType
     {
         REQ_RPC = 0,
@@ -23,6 +27,7 @@ namespace gchrpc
         RSP_SERVICE
     };
 
+    //message的回复码,用于回复消息的结果定义
     enum class Rcode
     {
         RCODE_OK = 0,
@@ -37,6 +42,7 @@ namespace gchrpc
         RCODE_INTERNAL_ERROR
     };
 
+    //根据回复码返回String类型的信息
     static std::string errReason(Rcode code)
     {
         static std::unordered_map<Rcode, std::string> err_map = {
@@ -59,12 +65,15 @@ namespace gchrpc
         return it->second;
     }
 
+
     enum class RType
     {
         REQ_ASYNC=0,
         REQ_CALLBACK
     };
 
+
+    //主题操作
     enum class TopicOptype{
         TOPIC_CREATE=0,
         TOPIC_REMOVE,
