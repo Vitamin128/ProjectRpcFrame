@@ -5,6 +5,7 @@
 
 namespace gchrpc
 {
+    
     typedef std::pair<std::string,int> Address;
 
     //用于存储Json格式的Message,也可以将保留的Json格式的对象序列化返回
@@ -191,7 +192,164 @@ namespace gchrpc
         {
             _body[KEY_METHOD]=name;
         }
+        ServiceOptype optype()
+        {
+            return (ServiceOptype)_body[KEY_OPTYPE].asInt();
+        }
+        void setOptype(ServiceOptype optype)
+        {
+            _body[KEY_OPTYPE]=(int)(optype);
+        }
 
-        
+        Address host()
+        {
+            Address addr;
+            addr.first=_body[KEY_HOST][KEY_HOST_IP].asString();
+            addr.second=_body[KEY_HOST][KEY_HOST_PORT].asInt();
+            return addr;
+        }
+        void setHost(const Address& addr)
+        {
+            _body[KEY_HOST][KEY_HOST_IP]=addr.first;
+            _body[KEY_HOST][KEY_HOST_PORT]=addr.second;
+
+        }
+    };
+
+    class RpcResponse:public JsonResponse
+    {
+        public:
+        using ptr=std::shared_ptr<RpcResponse>;
+        virtual bool check()override{
+            if(_body[KEY_RCODE].isNull()==true||
+                _body[KEY_RCODE].isInt()==false)
+            {
+                ELOG("响应回复状态码为空,或状态码类型错误");
+                return false;
+            }
+            if(_body[KEY_RESULT].isNull()==true||
+                _body[KEY_RESULT].isObject()==false)
+            {
+                ELOG("响应结果为空,或响应结果类型错误");
+                return false;
+            }
+            return true;
+        }
+        Json::Value result()
+        {
+            return _body[KEY_RESULT];
+        }
+
+        void setResult(const std::string& result)
+        {
+            _body[KEY_RESULT]=result;
+        }
+    };
+
+    class TopicResponse:public JsonResponse
+    {
+        public:
+        using ptr=std::shared_ptr<TopicResponse>;
+    };
+
+    class ServiceResponse:public JsonResponse
+    {
+        public:
+        using ptr=std::shared_ptr<ServiceResponse>;
+        virtual bool check()override{
+            if(_body[KEY_RCODE].isNull()==true||
+            _body[KEY_RCODE].isIntegral()==false)
+            {
+                ELOG("响应中没有状态码或者状态码类型错误");
+                return false;
+            }
+            if(_body[KEY_OPTYPE].isNull()==true||
+            _body[KEY_OPTYPE].isIntegral()==false)
+            {
+                ELOG("响应中没有操作类型或者操作类型的类型错误");
+                return false;
+            }
+
+            if((_body[KEY_OPTYPE]==(int)ServiceOptype::SERVICE_DISCOVERY)&&
+            (_body[KEY_METHOD].isNull()==true||
+            _body[KEY_METHOD].isString()||
+            _body[KEY_HOST].isNull()==true||
+            _body[KEY_HOST].isArray()==false))
+            {
+                ELOG("服务发现响应中信息字段错误");
+                return false;
+            }
+            return true;
+        }
+
+        ServiceOptype optype()
+        {
+            return (ServiceOptype)_body[KEY_OPTYPE].asInt();
+        }
+        void setoptype(const ServiceOptype& optype)
+        {
+            _body[KEY_OPTYPE]=(int)optype;
+        }
+
+        std::string method()
+        {
+            return _body[KEY_METHOD].asString();
+        }
+
+        void setMethod(const std::string& method)
+        {
+            _body[KEY_METHOD]=method;
+        }
+
+        void setHost(std::vector<Address>addrs)
+        {
+            for(auto& addr:addrs)
+            {
+                Json::Value newValue;
+                newValue[KEY_HOST_IP]=addr.first;
+                newValue[KEY_HOST_PORT]=addr.second;
+                _body[KEY_HOST].append(newValue);
+            }
+        }
+
+        std::vector<Address> hosts()
+        {
+            std::vector<Address> address(0);
+            int sz=_body[KEY_HOST].size();
+            for(int i=0;i<sz;i++)
+            {
+                address[i].first=_body[KEY_HOST][i][KEY_HOST_IP].asString();
+                address[i].second=_body[KEY_HOST][i][KEY_HOST_PORT].asInt();
+            }
+            return address;
+        }
+    };
+
+    class MessageFactory{
+        public:
+        static BaseMessage::ptr create(MType mtype)
+        {
+            switch (mtype)
+            {
+                case MType::REQ_RPC:
+                return std::shared_ptr<RpcRequest>();
+                case MType::RSP_RPC:
+                return std::shared_ptr<RpcResponse>();
+                case MType::REQ_TOPIC:
+                return std::shared_ptr<TopicRequest>();
+                case MType::RSP_TOPIC:
+                return std::shared_ptr<TopicResponse>();
+                case MType::REQ_SERVICE:
+                return std::shared_ptr<ServiceRequest>();
+                case MType::RSP_SERVICE:
+                return std::shared_ptr<ServiceResponse>();
+            }
+            return BaseMessage::ptr();
+        }
+        template<typename T,typename ...Args>
+        static std::shared_ptr<T> create(Args&& ...args)
+        {
+            return std::make_shared<T>(std::forward(args)...);
+        }
     };
 }
