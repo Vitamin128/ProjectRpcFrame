@@ -76,7 +76,9 @@ namespace gchrpc
             _body[KEY_PARAMS].isObject()==false)
             {
                 ELOG("RPC请求中没用参数或参数类型错误");
+                return false;
             }
+            return true;
         }
 
         std::string method()
@@ -227,8 +229,7 @@ namespace gchrpc
                 ELOG("响应回复状态码为空,或状态码类型错误");
                 return false;
             }
-            if(_body[KEY_RESULT].isNull()==true||
-                _body[KEY_RESULT].isObject()==false)
+            if(_body[KEY_RESULT].isNull()==true)
             {
                 ELOG("响应结果为空,或响应结果类型错误");
                 return false;
