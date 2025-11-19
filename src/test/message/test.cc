@@ -1,9 +1,9 @@
 #include<stdio.h>
 #include<ctime>
 #include<iostream>
-#include"detail.hpp"
+#include"../detail.hpp"
 #include<string>
-#include"message.hpp"
+#include"../message.hpp"
 using namespace gchrpc;
 // int main()
 // {
