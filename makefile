@@ -1,5 +1,5 @@
-demo:demo.cc
-	g++ -o demo demo.cc -ljsoncpp
+test:test.cc
+	g++ -o test test.cc -ljsoncpp
 .PHONY:
 clean:
-	rm demo
+	rm test

@@ -273,7 +273,7 @@ namespace gchrpc
 
             if((_body[KEY_OPTYPE]==(int)ServiceOptype::SERVICE_DISCOVERY)&&
             (_body[KEY_METHOD].isNull()==true||
-            _body[KEY_METHOD].isString()||
+            _body[KEY_METHOD].isString()==false||
             _body[KEY_HOST].isNull()==true||
             _body[KEY_HOST].isArray()==false))
             {
@@ -315,8 +315,9 @@ namespace gchrpc
 
         std::vector<Address> hosts()
         {
-            std::vector<Address> address(0);
+            // std::vector<Address> address(0);
             int sz=_body[KEY_HOST].size();
+            std::vector<Address> address(sz);
             for(int i=0;i<sz;i++)
             {
                 address[i].first=_body[KEY_HOST][i][KEY_HOST_IP].asString();
@@ -333,17 +334,17 @@ namespace gchrpc
             switch (mtype)
             {
                 case MType::REQ_RPC:
-                return std::shared_ptr<RpcRequest>();
+                return std::make_shared<RpcRequest>();
                 case MType::RSP_RPC:
-                return std::shared_ptr<RpcResponse>();
+                return std::make_shared<RpcResponse>();
                 case MType::REQ_TOPIC:
-                return std::shared_ptr<TopicRequest>();
+                return std::make_shared<TopicRequest>();
                 case MType::RSP_TOPIC:
-                return std::shared_ptr<TopicResponse>();
+                return std::make_shared<TopicResponse>();
                 case MType::REQ_SERVICE:
-                return std::shared_ptr<ServiceRequest>();
+                return std::make_shared<ServiceRequest>();
                 case MType::RSP_SERVICE:
-                return std::shared_ptr<ServiceResponse>();
+                return std::make_shared<ServiceResponse>();
             }
             return BaseMessage::ptr();
         }
