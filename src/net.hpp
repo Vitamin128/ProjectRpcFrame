@@ -125,8 +125,19 @@ namespace gchrpc
         private:
         //消息头部,存储了整个报文的总长度值
         const size_t lenFieldsLength=4;
-
+        //消息类型放在第二位
         const size_t mtypeFieldsLength=4;
+        //消息ID的长度
         const size_t idlenFieldsLength=4;
+        //只有消息类型和消息ID是不在body中的所以要放到外面来
+    };
+
+    class LVPfactory{
+
+        template<typename...Args>
+        LVProtocol::ptr create(Args&& ...args)
+        {
+            return std::make_shared<LVProtocol>(std::forward<Args>(args)...);
+        }
     };
 }
