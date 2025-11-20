@@ -106,18 +106,19 @@ namespace gchrpc
         }
 
         virtual std::string serialize(const BaseMessage::ptr& msg)override{
-            std::string body=msg->serialize();
-            std::string id=msg->rid();
-            int32_t mtype=htonl((int32_t)msg->mtype());
-            int32_t alllen=idlenFieldsLength+mtypeFieldsLength+id.size()+body.size();
-            int32_t nall=htonl(alllen);
+            std::string body=msg->serialize();//主体消息的大小
+            std::string id=msg->rid();//取出id
+            int32_t mtype=htonl((int32_t)msg->mtype());//将mtype转化为网络字节序
+            int32_t alllen=idlenFieldsLength+mtypeFieldsLength+id.size()+body.size();//计算全部的大小
+            int32_t nall=htonl(alllen);//将全部的大小转化为网络字节序
 
-            int32_t idlen=htonl(id.size());
+            int32_t idlen=htonl(id.size());//将id长度的大小计算并转化为网络字节序
             std::string result;
-            result.append((char*)&nall,lenFieldsLength);
-            result.append((char*)&mtype,mtypeFieldsLength);
-            result.append((char*)&idlen,idlenFieldsLength);
-            result.append(id);
+            result.reserve(alllen+lenFieldsLength);
+            result.append((char*)&nall,lenFieldsLength);//第一个加全部的大小
+            result.append((char*)&mtype,mtypeFieldsLength);//第二个家mtype的大小
+            result.append((char*)&idlen,idlenFieldsLength);//第三个加id的大小
+            result.append(id);//string无需转化为网络字节序,因为字符只占一个字节
             result.append(body);
             return result;
         }
