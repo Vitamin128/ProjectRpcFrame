@@ -16,6 +16,5 @@ int main()
 
     task(11,22);
     std::cout<<res.get()<<std::endl;
-
     // task(11,22);
 }
