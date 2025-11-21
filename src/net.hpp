@@ -132,12 +132,58 @@ namespace gchrpc
         //只有消息类型和消息ID是不在body中的所以要放到外面来
     };
 
-    class LVPfactory{
+    class Protocolfactory{
 
+        //包模板
         template<typename...Args>
-        LVProtocol::ptr create(Args&& ...args)
+        LVProtocol::ptr create(Args&& ...args)//折叠引用,让左值保持左值,右值保持右值
         {
             return std::make_shared<LVProtocol>(std::forward<Args>(args)...);
         }
+    };
+    class MuduoConnection:public BaseConnection
+    {
+        public:
+        using ptr=std::shared_ptr<MuduoConnection>;
+        MuduoConnection(const muduo::net::TcpConnectionPtr &conn
+            ,const BaseProtocol::ptr& protocol):_protocol(protocol),_conn(conn)
+        {}
+        virtual void send(const BaseMessage::ptr& msg) override
+        {
+            std::string body=_protocol->serialize(msg);
+            _conn->send(body);
+        }
+        virtual void shutdown()override
+        {
+            _conn->shutdown();
+        }
+        virtual bool connected()
+        {
+            return _conn->connected();
+        }
+        private:
+        BaseProtocol::ptr _protocol;
+        muduo::net::TcpConnectionPtr _conn;
+    };
+
+    class Connectionfactory
+    {
+        template<typename...Args>
+        MuduoConnection::ptr create(Args&& ...args)
+        {
+            return std::make_shared<MuduoConnection>(std::forward<Args>(args)...);
+        }
+    };
+
+    class MuduoServer:public BaseServer{
+        public:
+        using ptr=std::shared_ptr<MuduoServer>;
+        private:
+        const size_t maxDataSize=(1<<16);
+        BaseProtocol::ptr _protocol;
+        muduo::net::EventLoop _baseloop;
+        muduo::net::TcpServer _server;
+        std::mutex _mutex;
+        std::unordered_map<muduo::net::TcpConnectionPtr,BaseConnection::ptr>hash;
     };
 }
