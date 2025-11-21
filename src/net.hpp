@@ -12,6 +12,7 @@
 #include"abstract.hpp"
 #include<unordered_map>
 #include<mutex>
+#include<iostream>
 
 namespace gchrpc
 {
@@ -19,7 +20,10 @@ namespace gchrpc
     {
         public:
         using ptr=std::shared_ptr<MuduoBuffer>;
-
+        MuduoBuffer(muduo::net::Buffer*buf)
+        {
+            _buf=buf;
+        }
         //查看缓冲区中还有多少字节可读
         virtual size_t readableSize()override{
             return _buf->readableBytes();
@@ -50,6 +54,7 @@ namespace gchrpc
 
     class BufferFactory{
 
+        public:
         //Args模板用于打包参数
         template<typename ...Args>
         static MuduoBuffer::ptr create(Args&& ...args)
@@ -133,10 +138,10 @@ namespace gchrpc
     };
 
     class Protocolfactory{
-
+        public:
         //包模板
         template<typename...Args>
-        LVProtocol::ptr create(Args&& ...args)//折叠引用,让左值保持左值,右值保持右值
+        static LVProtocol::ptr create(Args&& ...args)//折叠引用,让左值保持左值,右值保持右值
         {
             return std::make_shared<LVProtocol>(std::forward<Args>(args)...);
         }
@@ -145,20 +150,26 @@ namespace gchrpc
     {
         public:
         using ptr=std::shared_ptr<MuduoConnection>;
+
+        //TcpConnectionPtr是用来控制一个端口和另一个端口的连接,传入一个协议一个连接即可,每个客户端只要一个协议即可
         MuduoConnection(const muduo::net::TcpConnectionPtr &conn
             ,const BaseProtocol::ptr& protocol):_protocol(protocol),_conn(conn)
         {}
         virtual void send(const BaseMessage::ptr& msg) override
         {
+            //将BaseMessage的对象转化成string
             std::string body=_protocol->serialize(msg);
+            //用指针控制的连接发送数据
             _conn->send(body);
         }
         virtual void shutdown()override
         {
+            //关闭连接
             _conn->shutdown();
         }
         virtual bool connected()
         {
+            //检查连接是否进行
             return _conn->connected();
         }
         private:
@@ -168,8 +179,9 @@ namespace gchrpc
 
     class Connectionfactory
     {
+        public:
         template<typename...Args>
-        MuduoConnection::ptr create(Args&& ...args)
+        static MuduoConnection::ptr create(Args&& ...args)
         {
             return std::make_shared<MuduoConnection>(std::forward<Args>(args)...);
         }
@@ -178,12 +190,222 @@ namespace gchrpc
     class MuduoServer:public BaseServer{
         public:
         using ptr=std::shared_ptr<MuduoServer>;
+        MuduoServer(int port)
+        :_server(&_baseloop,muduo::net::InetAddress("0.0.0.0",port)
+        ,"MuduoServer"
+        ,muduo::net::TcpServer::kReusePort)
+        ,_protocol(Protocolfactory::create())
+        {
+            _server.setConnectionCallback(std::bind(&onConnection,this,std::placeholders::_1));
+            _server.setMessageCallback(std::bind(&onMessage,this
+                ,std::placeholders::_1
+                ,std::placeholders::_2
+                ,std::placeholders::_3));
+        }
+        virtual void start()override{
+            _server.start();
+            _baseloop.loop();
+        }
+        private:
+        void onConnection(const muduo::net::TcpConnectionPtr& conn)
+        {
+            if(conn->connected())
+            {
+                std::cout<<"连接建立成功"<<std::endl;
+                auto muduo_conn=Connectionfactory::create(conn,_protocol);
+                {
+                    std::unique_lock<std::mutex>lock(_mutex);
+                    _conns.insert(std::make_pair(conn,muduo_conn));
+                }
+                if(_cb_connection)
+                _cb_connection(muduo_conn);
+            }
+            else
+            {
+                std::cout<<"连接断开"<<std::endl;
+                BaseConnection::ptr muduo_conn;
+                {
+                    std::unique_lock<std::mutex>lock(_mutex);
+                    auto it=_conns.find(conn);
+                    if(it==_conns.end())
+                    {
+                        return;
+                    }
+                    muduo_conn=it->second;
+                    _conns.erase(it->first);
+                }
+                if(_cb_close)
+                _cb_close(muduo_conn);
+            }
+        }
+        void onMessage(const muduo::net::TcpConnectionPtr&conn,muduo::net::Buffer*buf,muduo::Timestamp)
+        {
+            DLOG("连接有数据的到来,开始处理");
+            auto base_buf=BufferFactory::create(buf);
+            while(1)
+            {
+                //检查缓冲区报文是否完全
+                if(_protocol->canProcessed(base_buf)==false)
+                {
+                    if(base_buf->readableSize()>maxDataSize)
+                    {
+                        conn->shutdown();
+                        ELOG("缓冲区中数据过大");
+                        return;
+                    }
+                    break;
+                }
+                BaseMessage::ptr msg;
+                bool ret=_protocol->onMessage(base_buf,msg);
+                if(ret==false)
+                {
+                    conn->shutdown();
+                    ELOG("缓冲区中数据错误");
+                    return;
+                }
+
+                BaseConnection::ptr base_conn;
+                {
+                    std::unique_lock<std::mutex>lock(_mutex);
+                    auto it=_conns.find(conn);
+                    if(it==_conns.end())
+                    {
+                        conn->shutdown();
+                        return;
+                    }
+                    base_conn=it->second;
+                }
+                if(_cb_message)
+                {
+                    _cb_message(base_conn,msg);
+                }
+            }
+        }
         private:
         const size_t maxDataSize=(1<<16);
         BaseProtocol::ptr _protocol;
         muduo::net::EventLoop _baseloop;
         muduo::net::TcpServer _server;
         std::mutex _mutex;
-        std::unordered_map<muduo::net::TcpConnectionPtr,BaseConnection::ptr>hash;
+        std::unordered_map<muduo::net::TcpConnectionPtr,BaseConnection::ptr>_conns;
+    };
+
+    class Serverfactory
+    {
+        public:
+        template<typename...Args>
+        static MuduoServer::ptr create(Args&& ...args)
+        {
+            return std::make_shared<MuduoServer>(std::forward<Args>(args)...);
+        }
+    };
+
+    class MuduoClient:public BaseClient
+    {
+        public:
+        using ptr=std::shared_ptr<MuduoClient>;
+        MuduoClient(const std::string&sip,int sport):
+        _protocol(Protocolfactory::create()),
+        _baseloop(_loopthread.startLoop()),
+        _downlatch(1),
+        _client(_baseloop,muduo::net::InetAddress(sip,sport),"MuduoClient")
+        {}
+        // virtual void connect()override{
+        //     DLOG("设置回调函数,连接服务器");
+        //     _client.setConnectionCallback(std::bind())
+        // }
+        virtual void connect()override{
+            _client.setConnectionCallback(std::bind(&onConnection,this,std::placeholders::_1));
+            _client.setMessageCallback(std::bind(&onMessage,this,std::placeholders::_1,
+            std::placeholders::_2,std::placeholders::_3));
+            _client.connect();
+            _downlatch.wait();
+            DLOG("服务端连接成功");
+        }
+
+        virtual void shutdown()override{
+            return _client.disconnect();
+        }
+        virtual bool send(const BaseMessage::ptr&msg)override{
+            if(connected()==false)
+            {
+                ELOG("连接已断开");
+                return false;
+            }
+            _conn->send(msg);
+        }
+        virtual BaseConnection::ptr connection()override{
+            return _conn;
+        }
+        virtual bool connected()
+        {
+            return(_conn&&_conn->connected());
+        }
+        private:
+        void onConnection(const muduo::net::TcpConnectionPtr& conn)
+        {
+            if(conn->connected())
+            {
+                std::cout<<"连接建立"<<std::endl;
+                _downlatch.countDown();
+                _conn=Connectionfactory::create(conn,_protocol);
+            }
+            else
+            {
+                std::cout<<"连接断开"<<std::endl;
+                _conn.reset();
+            }
+        }
+        void onMessage(const muduo::net::TcpConnectionPtr&conn,
+            muduo::net::Buffer* buf,muduo::Timestamp)
+        {
+            DLOG("链接有数据的到来,开始处理!");
+            MuduoBuffer::ptr base_buf=BufferFactory::create(buf);
+            while(1)
+            {
+                if(_protocol->canProcessed(base_buf)==false)
+                {
+                    if(buf->readableBytes()>_maxBufferSize)
+                    {
+                        conn->shutdown();
+                        ELOG("可读字节超过限制");
+                        return;
+                    }
+                    break;
+                }
+                BaseMessage::ptr msg;
+                bool ret=_protocol->onMessage(base_buf,msg);
+                if(ret==false)
+                {
+                    conn->shutdown();
+                    ELOG("缓冲区中数据错误!");
+                    return;
+                }
+                if(_cb_message)
+                {
+                    _cb_message(_conn,msg);
+                }
+            }
+        }
+
+        private:
+        static const int _maxBufferSize=(1<<16);
+        BaseProtocol::ptr _protocol;
+        BaseConnection::ptr _conn;
+        muduo::CountDownLatch _downlatch;
+        muduo::net::EventLoopThread _loopthread;
+        muduo::net::EventLoop *_baseloop;
+        muduo::net::TcpClient _client;
+        
+    };
+
+    class Clientfactory
+    {
+        public:
+        template<typename...Args>
+        static MuduoClient::ptr create(Args&& ...args)
+        {
+            return std::make_shared<MuduoClient>(std::forward<Args>(args)...);
+        }
     };
 }

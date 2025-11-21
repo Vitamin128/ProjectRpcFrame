@@ -63,7 +63,7 @@ namespace gchrpc{
 
     using ConnectionCallback=std::function<void(const BaseConnection::ptr&)>;
     using CloseCallback=std::function<void(const BaseConnection::ptr&)>;
-    using MessageCallback=std::function<void(const BaseConnection::ptr&,BaseBuffer::ptr&)>;
+    using MessageCallback=std::function<void(const BaseConnection::ptr&,BaseMessage::ptr&)>;
     class BaseServer
     {
         public:
@@ -81,7 +81,7 @@ namespace gchrpc{
             _cb_message=cb;
         }
         virtual void start()=0;
-        private:
+        protected:
         ConnectionCallback _cb_connection;
         CloseCallback _cb_close;
         MessageCallback _cb_message;
