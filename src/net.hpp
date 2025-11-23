@@ -100,7 +100,7 @@ namespace gchrpc
                 return false;
             }
             bool ret=msg->unserialize(body);//将body用于构建消息对象
-            if(ret)
+            if(!ret)
             {
                 ELOG("消息正文反序列化失败!");
                 return false;
