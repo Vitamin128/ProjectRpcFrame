@@ -1,4 +1,5 @@
 // #include<muduo/base/Logging.h>
+#pragma once
 #include<muduo/net/EventLoop.h>
 #include<muduo/net/InetAddress.h>
 #include<muduo/net/TcpServer.h>
@@ -200,8 +201,8 @@ namespace gchrpc
         ,muduo::net::TcpServer::kReusePort)//kReusePort表示端口复用,可以多个进程绑定同一个端口
         ,_protocol(Protocolfactory::create())
         {
-            _server.setConnectionCallback(std::bind(&onConnection,this,std::placeholders::_1));
-            _server.setMessageCallback(std::bind(&onMessage,this
+            _server.setConnectionCallback(std::bind(&MuduoServer::onConnection,this,std::placeholders::_1));
+            _server.setMessageCallback(std::bind(&MuduoServer::onMessage,this
                 ,std::placeholders::_1
                 ,std::placeholders::_2
                 ,std::placeholders::_3));//bind函数将函数和参数绑定起来,使得函数可以接受参数
@@ -335,8 +336,8 @@ namespace gchrpc
         //     _client.setConnectionCallback(std::bind())
         // }
         virtual void connect()override{
-            _client.setConnectionCallback(std::bind(&onConnection,this,std::placeholders::_1));
-            _client.setMessageCallback(std::bind(&onMessage,this,std::placeholders::_1,
+            _client.setConnectionCallback(std::bind(&MuduoClient::onConnection,this,std::placeholders::_1));
+            _client.setMessageCallback(std::bind(&MuduoClient::onMessage,this,std::placeholders::_1,
             std::placeholders::_2,std::placeholders::_3));
             _client.connect();//连接服务端
             _downlatch.wait();//等待连接
@@ -354,6 +355,7 @@ namespace gchrpc
                 return false;
             }
             _conn->send(msg);
+            return true;
         }
 
         //返回和服务端的BaseConnection对象
