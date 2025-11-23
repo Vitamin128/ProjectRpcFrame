@@ -173,8 +173,8 @@ namespace gchrpc
             return _conn->connected();
         }
         private:
-        BaseProtocol::ptr _protocol;
-        muduo::net::TcpConnectionPtr _conn;
+        BaseProtocol::ptr _protocol;//连接的协议
+        muduo::net::TcpConnectionPtr _conn;//muduo库中的连接
     };
 
     class Connectionfactory
@@ -187,30 +187,36 @@ namespace gchrpc
         }
     };
 
+
+    // Server服务端
     class MuduoServer:public BaseServer{
         public:
         using ptr=std::shared_ptr<MuduoServer>;
+
+        //初始化_server,设置端口
         MuduoServer(int port)
         :_server(&_baseloop,muduo::net::InetAddress("0.0.0.0",port)
         ,"MuduoServer"
-        ,muduo::net::TcpServer::kReusePort)
+        ,muduo::net::TcpServer::kReusePort)//kReusePort表示端口复用,可以多个进程绑定同一个端口
         ,_protocol(Protocolfactory::create())
         {
             _server.setConnectionCallback(std::bind(&onConnection,this,std::placeholders::_1));
             _server.setMessageCallback(std::bind(&onMessage,this
                 ,std::placeholders::_1
                 ,std::placeholders::_2
-                ,std::placeholders::_3));
+                ,std::placeholders::_3));//bind函数将函数和参数绑定起来,使得函数可以接受参数
         }
         virtual void start()override{
-            _server.start();
-            _baseloop.loop();
+            _server.start();//启动服务
+            _baseloop.loop();//开始监听套接字
         }
         private:
         void onConnection(const muduo::net::TcpConnectionPtr& conn)
         {
+            DLOG("有新的连接,开始处理");
             if(conn->connected())
             {
+                //如果连接建立成功将连接存放到_conns中   
                 std::cout<<"连接建立成功"<<std::endl;
                 auto muduo_conn=Connectionfactory::create(conn,_protocol);
                 {
@@ -218,10 +224,12 @@ namespace gchrpc
                     _conns.insert(std::make_pair(conn,muduo_conn));
                 }
                 if(_cb_connection)
+                //对该连接进行回调
                 _cb_connection(muduo_conn);
             }
             else
             {
+                //如果连接断开,检查连接是否存在conns中存在则删除,并进行回调
                 std::cout<<"连接断开"<<std::endl;
                 BaseConnection::ptr muduo_conn;
                 {
@@ -256,6 +264,7 @@ namespace gchrpc
                     break;
                 }
                 BaseMessage::ptr msg;
+                //将缓冲区中的一个报文转化为BaseMessage的对象
                 bool ret=_protocol->onMessage(base_buf,msg);
                 if(ret==false)
                 {
@@ -264,6 +273,7 @@ namespace gchrpc
                     return;
                 }
 
+                //根据连接找到对应的BaseConnection对象
                 BaseConnection::ptr base_conn;
                 {
                     std::unique_lock<std::mutex>lock(_mutex);
@@ -275,6 +285,7 @@ namespace gchrpc
                     }
                     base_conn=it->second;
                 }
+                //将BaseMessage的对象转化成string
                 if(_cb_message)
                 {
                     _cb_message(base_conn,msg);
@@ -284,9 +295,13 @@ namespace gchrpc
         private:
         const size_t maxDataSize=(1<<16);
         BaseProtocol::ptr _protocol;
+        //用于监听设置在服务端中的套接字包括连接和消息监听的
         muduo::net::EventLoop _baseloop;
+        //用于建立服务的,内部封装listen和bind和accept,并且设置callback函数
         muduo::net::TcpServer _server;
+        //锁住对_conns资源的访问操作
         std::mutex _mutex;
+        //BaseConnection里面的TcpConnectionPtr和BaseMessage::ptr的映射关系
         std::unordered_map<muduo::net::TcpConnectionPtr,BaseConnection::ptr>_conns;
     };
 
@@ -300,6 +315,8 @@ namespace gchrpc
         }
     };
 
+
+    //Client客户端
     class MuduoClient:public BaseClient
     {
         public:

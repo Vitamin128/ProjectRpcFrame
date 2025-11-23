@@ -57,8 +57,6 @@ namespace gchrpc{
         virtual void send(const BaseMessage::ptr& msg)=0;
         virtual void shutdown()=0;
         virtual bool connected()=0;
-        private:
-        BaseProtocol::ptr _protocol;
     };
 
     using ConnectionCallback=std::function<void(const BaseConnection::ptr&)>;
