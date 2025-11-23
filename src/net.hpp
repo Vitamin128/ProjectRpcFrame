@@ -321,9 +321,12 @@ namespace gchrpc
     {
         public:
         using ptr=std::shared_ptr<MuduoClient>;
+        //初始化_client,设置ip和端口
         MuduoClient(const std::string&sip,int sport):
         _protocol(Protocolfactory::create()),
+        //创建一个线程,用于监听套接字
         _baseloop(_loopthread.startLoop()),
+        //用户客户端等待连接
         _downlatch(1),
         _client(_baseloop,muduo::net::InetAddress(sip,sport),"MuduoClient")
         {}
@@ -335,14 +338,15 @@ namespace gchrpc
             _client.setConnectionCallback(std::bind(&onConnection,this,std::placeholders::_1));
             _client.setMessageCallback(std::bind(&onMessage,this,std::placeholders::_1,
             std::placeholders::_2,std::placeholders::_3));
-            _client.connect();
-            _downlatch.wait();
+            _client.connect();//连接服务端
+            _downlatch.wait();//等待连接
             DLOG("服务端连接成功");
         }
 
         virtual void shutdown()override{
-            return _client.disconnect();
+            return _client.disconnect();//断开连接
         }
+        //发送Message给服务端
         virtual bool send(const BaseMessage::ptr&msg)override{
             if(connected()==false)
             {
@@ -351,14 +355,20 @@ namespace gchrpc
             }
             _conn->send(msg);
         }
+
+        //返回和服务端的BaseConnection对象
         virtual BaseConnection::ptr connection()override{
             return _conn;
         }
+
+        //检查与服务端的连接
         virtual bool connected()
         {
             return(_conn&&_conn->connected());
         }
         private:
+
+        //连接回调函数如果建立连接则让_client停止阻塞
         void onConnection(const muduo::net::TcpConnectionPtr& conn)
         {
             if(conn->connected())
@@ -373,6 +383,8 @@ namespace gchrpc
                 _conn.reset();
             }
         }
+
+        //将数据写入到缓冲区当中
         void onMessage(const muduo::net::TcpConnectionPtr&conn,
             muduo::net::Buffer* buf,muduo::Timestamp)
         {
@@ -390,6 +402,8 @@ namespace gchrpc
                     }
                     break;
                 }
+
+                //将缓冲区的数据写入BaseMessage
                 BaseMessage::ptr msg;
                 bool ret=_protocol->onMessage(base_buf,msg);
                 if(ret==false)
@@ -398,6 +412,8 @@ namespace gchrpc
                     ELOG("缓冲区中数据错误!");
                     return;
                 }
+
+                //处理回调
                 if(_cb_message)
                 {
                     _cb_message(_conn,msg);
@@ -407,12 +423,12 @@ namespace gchrpc
 
         private:
         static const int _maxBufferSize=(1<<16);
-        BaseProtocol::ptr _protocol;
-        BaseConnection::ptr _conn;
-        muduo::CountDownLatch _downlatch;
-        muduo::net::EventLoopThread _loopthread;
-        muduo::net::EventLoop *_baseloop;
-        muduo::net::TcpClient _client;
+        BaseProtocol::ptr _protocol; //协议,用于将缓冲区中的数据转化为BaseMessage
+        BaseConnection::ptr _conn; //和服务端的连接
+        muduo::CountDownLatch _downlatch; //用于等待连接建立
+        muduo::net::EventLoopThread _loopthread; //用于创建新的线程监听套接字
+        muduo::net::EventLoop *_baseloop; //用于监听套接字的线程
+        muduo::net::TcpClient _client; //用于建立连接的客户端
         
     };
 
