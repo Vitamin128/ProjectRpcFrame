@@ -1,12 +1,16 @@
 using namespace std;
 #include<iostream>
 #include<memory>
+#include<string>
+#include"../../detail.hpp"
+struct test
+{
+    std::string str="dasdasdas";
+    int num=1000;
+};
+
 int main()
 {
-    // int* ptr1=15;
-    int num=15;
-    shared_ptr<int>ptr=make_shared<int>(50);
+    std::cout<<gchrpc::UUID::uuid()<<std::endl;
 
-    cout<<(*ptr)++<<endl;
-    cout<<(*ptr)<<endl;
 }

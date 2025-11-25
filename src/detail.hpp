@@ -11,6 +11,7 @@ namespace gchrpc{
 
     #define LDEFAULT LDBG
 
+    //定义了一个日志,不想看了,以后再来吧
     #define LOG(level,format,...){\
         if(level>=LDEFAULT){\
             time_t t=time(NULL);\
@@ -24,8 +25,12 @@ namespace gchrpc{
     #define ILOG(format,...) LOG(LINF,format,##__VA_ARGS__);
     #define ELOG(format,...) LOG(LERR,format,##__VA_ARGS__);
     
+
+    //JSON类,定义了序列化和反序列化方法
     class JSON{
         public:
+
+        //Json::Value----->String
         static bool serialize(const Json::Value& val,std::string& body)
         {
             
@@ -42,6 +47,8 @@ namespace gchrpc{
             body=ss.str();
             return true;
         }
+
+        //String----->Json::value
         static bool unserialize(const std::string &body,Json::Value&val)
         {
             Json::CharReaderBuilder crb;
@@ -58,6 +65,7 @@ namespace gchrpc{
 
     };
 
+    //生成一个密钥比如:ad2af789-d53c-154f-0000-000000000001,也不想看,看不懂
     class UUID{
         public:
         static std::string uuid()

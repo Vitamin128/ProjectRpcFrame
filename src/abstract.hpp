@@ -3,6 +3,8 @@
 #include<memory>
 #include<functional>
 namespace gchrpc{
+
+    //消息的基类,封装消息类型和消息的唯一ID,序列化和反序列化,和检查
     class BaseMessage{
         public:
         using ptr=std::shared_ptr<BaseMessage>;
@@ -31,6 +33,8 @@ namespace gchrpc{
         std::string _rid;
     };
 
+
+    //封装Buffer
     class BaseBuffer{
         public:
         using ptr=std::shared_ptr<BaseBuffer>;
