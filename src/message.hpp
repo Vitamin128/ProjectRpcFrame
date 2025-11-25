@@ -65,6 +65,7 @@ namespace gchrpc
     class RpcRequest:public JsonRequest{
         public:
         using ptr=std::shared_ptr<RpcRequest>;
+        RpcRequest(){setMType(MType::REQ_RPC);}
         virtual bool check()override{
             if(_body[KEY_METHOD].isNull()==true||
             _body[KEY_METHOD].isString()==false)
@@ -103,6 +104,7 @@ namespace gchrpc
     class TopicRequest:public JsonRequest{
         public:
         using ptr=std::shared_ptr<TopicRequest>;
+        TopicRequest(){setMType(MType::REQ_TOPIC);}
         virtual bool check()override{
             if(_body[KEY_TOPIC_KEY].isNull()==true||
                 _body[KEY_TOPIC_KEY].isString()==false)
@@ -158,6 +160,7 @@ namespace gchrpc
 
     class ServiceRequest:public JsonRequest{
         public:
+        ServiceRequest(){setMType(MType::REQ_SERVICE);}
         using ptr=std::shared_ptr<ServiceRequest>;
         virtual bool check() override{
             if(_body[KEY_METHOD].isNull()==true||
@@ -221,6 +224,7 @@ namespace gchrpc
     class RpcResponse:public JsonResponse
     {
         public:
+        RpcResponse(){setMType(MType::RSP_RPC);}
         using ptr=std::shared_ptr<RpcResponse>;
         virtual bool check()override{
             if(_body[KEY_RCODE].isNull()==true||
@@ -256,6 +260,7 @@ namespace gchrpc
     class ServiceResponse:public JsonResponse
     {
         public:
+        ServiceResponse(){setMType(MType::RSP_SERVICE);}
         using ptr=std::shared_ptr<ServiceResponse>;
         virtual bool check()override{
             if(_body[KEY_RCODE].isNull()==true||

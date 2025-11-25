@@ -44,7 +44,7 @@ namespace gchrpc
             {
                 return it->second->onMessage(conn,msg);
             }
-            ELOG("消息类型错误:%d",msg->mtype());
+            ELOG("消息类型错误:%d",(int)msg->mtype());
             conn->shutdown();
         }
         private:

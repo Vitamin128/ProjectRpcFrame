@@ -214,11 +214,11 @@ namespace gchrpc
         private:
         void onConnection(const muduo::net::TcpConnectionPtr& conn)
         {
-            DLOG("有新的连接,开始处理");
+            DLOG("连接有新的情况,开始处理,可能是建立或者断开");
             if(conn->connected())
             {
                 //如果连接建立成功将连接存放到_conns中   
-                std::cout<<"连接建立成功"<<std::endl;
+                std::cout<<"连接建立"<<std::endl;
                 auto muduo_conn=Connectionfactory::create(conn,_protocol);
                 {
                     std::unique_lock<std::mutex>lock(_mutex);
