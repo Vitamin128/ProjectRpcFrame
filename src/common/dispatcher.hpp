@@ -9,13 +9,19 @@ namespace gchrpc
         using ptr=std::shared_ptr<Callback>;
         virtual void onMessage(const BaseConnection::ptr& conn,BaseMessage::ptr& msg)=0;
     };
+
+    //Success
     template<typename T>
     class CallbackT:public Callback
     {
         public:
         using ptr=std::shared_ptr<CallbackT<T>>;
         using MessageCallBack=std::function<void(const BaseConnection::ptr& conn,std::shared_ptr<T>& msg)>;
+        
+        //Success
         CallbackT(const MessageCallBack& handler):_handler(handler){}
+
+        //Success
         void onMessage(const BaseConnection::ptr& conn,BaseMessage::ptr& msg)
         {
             auto it=std::dynamic_pointer_cast<T>(msg);
@@ -30,12 +36,16 @@ namespace gchrpc
         public:
         using ptr=std::shared_ptr<Dispatcher>;
         template<typename T>
+
+        //Success
         void registerHandler(MType mtype,const typename CallbackT<T>::MessageCallBack& handler)
         {
             std::unique_lock<std::mutex> lock(_mutex);
             auto item=std::make_shared<CallbackT<T>>(handler);
             _handlers.insert(std::make_pair(mtype,item));
         }
+
+        //Success
         void OnMessage(const BaseConnection::ptr& conn,BaseMessage::ptr& msg)
         {
             std::unique_lock<std::mutex> lock(_mutex);

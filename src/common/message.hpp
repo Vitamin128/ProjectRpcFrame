@@ -8,10 +8,13 @@ namespace gchrpc
     
     typedef std::pair<std::string,int> Address;
 
+
     //用于存储Json格式的Message,也可以将保留的Json格式的对象序列化返回
     class JsonMessage:public BaseMessage{
         public:
         using ptr=std::shared_ptr<JsonMessage>;
+
+        //Success
         virtual std::string serialize() override{
             std::string body;
             bool ret=JSON::serialize(_body,body);
@@ -21,6 +24,8 @@ namespace gchrpc
             }
             return body;
         }
+
+        //Success
         virtual bool unserialize(std::string& msg)override
         {
             return JSON::unserialize(msg,_body);
@@ -28,6 +33,7 @@ namespace gchrpc
         protected:
         Json::Value _body;
     };
+
 
     //Json格式的请求,只有Json::Value _body和MType _mtype和std::string _rid;
     class JsonRequest:public JsonMessage{
@@ -40,6 +46,8 @@ namespace gchrpc
     class JsonResponse:public JsonMessage{
         public:
         using ptr=std::shared_ptr<JsonResponse>;
+
+        //Success
         virtual bool check()override{
             if(_body[KEY_RCODE].isNull()==true)
             {
@@ -52,20 +60,29 @@ namespace gchrpc
             }
             return true;
         }
+
+        //Success
         virtual Rcode rcode()
         {
             return (Rcode)_body[KEY_RCODE].asInt();
         }
+
+        //Success
         virtual void setRCode(Rcode rcode){
             _body[KEY_RCODE]=(int)rcode;
         }
     };
 
+
     //Rpc设置请求Message的参数,而请求系统的方法
     class RpcRequest:public JsonRequest{
         public:
         using ptr=std::shared_ptr<RpcRequest>;
+
+        //Success
         RpcRequest(){setMType(MType::REQ_RPC);}
+
+        //Success
         virtual bool check()override{
             if(_body[KEY_METHOD].isNull()==true||
             _body[KEY_METHOD].isString()==false)
@@ -82,29 +99,41 @@ namespace gchrpc
             return true;
         }
 
+        //Success
         std::string method()
         {
             return _body[KEY_METHOD].asString();
         }
+
+        //Success
         void setMethod(const std::string &method_name)
         {
             _body[KEY_METHOD]=method_name;
         }
 
+
+        //Success
         Json::Value params()
         {
             return _body[KEY_PARAMS];
         }
+
+        //Success
         void setParams(const Json::Value& params)
         {
             _body[KEY_PARAMS]=params;
         }
     };
 
+
     class TopicRequest:public JsonRequest{
         public:
         using ptr=std::shared_ptr<TopicRequest>;
+
+        //Success
         TopicRequest(){setMType(MType::REQ_TOPIC);}
+
+        //Success
         virtual bool check()override{
             if(_body[KEY_TOPIC_KEY].isNull()==true||
                 _body[KEY_TOPIC_KEY].isString()==false)
@@ -127,41 +156,55 @@ namespace gchrpc
             }
             return true;
         }
+
+        //Success
         std::string topicKey()
         {
             return _body[KEY_TOPIC_KEY].asString();
         }
 
+
+        //Success
         void setTopicKey(const std::string& key)
         {
             _body[KEY_TOPIC_KEY]=key;
         }
 
+        //Success
         TopicOptype optype()
         {
             return (TopicOptype)_body[KEY_OPTYPE].asInt();
         }
 
+        //Success
         void setOptype(TopicOptype optype)
         {
             _body[KEY_OPTYPE]=(int)optype;
         }
 
+        //Success
         std::string topicMsg()
         {
             return _body[KEY_TOPIC_MSG].asString();
         }
 
+        //Success
         void setTopicMsg(const std::string& msg)
         {
             _body[KEY_TOPIC_MSG]=msg;
         }
     };
 
+
     class ServiceRequest:public JsonRequest{
         public:
+
+        //Success
         ServiceRequest(){setMType(MType::REQ_SERVICE);}
         using ptr=std::shared_ptr<ServiceRequest>;
+
+
+        //Success
         virtual bool check() override{
             if(_body[KEY_METHOD].isNull()==true||
             _body[KEY_METHOD].isString()==false)
@@ -189,23 +232,31 @@ namespace gchrpc
             return true;
         }
 
+        //Success
         std::string method()
         {
             return _body[KEY_METHOD].asString();
         }
+
+        //Success
         void setMethod(const std::string& name)
         {
             _body[KEY_METHOD]=name;
         }
+
+        //Success
         ServiceOptype optype()
         {
             return (ServiceOptype)_body[KEY_OPTYPE].asInt();
         }
+
+        //Success
         void setOptype(ServiceOptype optype)
         {
             _body[KEY_OPTYPE]=(int)(optype);
         }
 
+        //Success
         Address host()
         {
             Address addr;
@@ -213,6 +264,8 @@ namespace gchrpc
             addr.second=_body[KEY_HOST][KEY_HOST_PORT].asInt();
             return addr;
         }
+
+        //Success
         void setHost(const Address& addr)
         {
             _body[KEY_HOST][KEY_HOST_IP]=addr.first;
@@ -224,8 +277,12 @@ namespace gchrpc
     class RpcResponse:public JsonResponse
     {
         public:
+
+        //Success
         RpcResponse(){setMType(MType::RSP_RPC);}
         using ptr=std::shared_ptr<RpcResponse>;
+
+        //Success
         virtual bool check()override{
             if(_body[KEY_RCODE].isNull()==true||
                 _body[KEY_RCODE].isInt()==false)
@@ -240,16 +297,20 @@ namespace gchrpc
             }
             return true;
         }
+
+        //Success
         Json::Value result()
         {
             return _body[KEY_RESULT];
         }
 
-        void setResult(const std::string& result)
+        //Success
+        void setResult(const Json::Value& result)
         {
             _body[KEY_RESULT]=result;
         }
     };
+
 
     class TopicResponse:public JsonResponse
     {
@@ -260,8 +321,12 @@ namespace gchrpc
     class ServiceResponse:public JsonResponse
     {
         public:
+
+        //Success
         ServiceResponse(){setMType(MType::RSP_SERVICE);}
         using ptr=std::shared_ptr<ServiceResponse>;
+
+        //Success
         virtual bool check()override{
             if(_body[KEY_RCODE].isNull()==true||
             _body[KEY_RCODE].isIntegral()==false)
@@ -288,25 +353,31 @@ namespace gchrpc
             return true;
         }
 
+        //Success
         ServiceOptype optype()
         {
             return (ServiceOptype)_body[KEY_OPTYPE].asInt();
         }
+
+        //Success
         void setoptype(const ServiceOptype& optype)
         {
             _body[KEY_OPTYPE]=(int)optype;
         }
 
+        //Success
         std::string method()
         {
             return _body[KEY_METHOD].asString();
         }
 
+        //Success
         void setMethod(const std::string& method)
         {
             _body[KEY_METHOD]=method;
         }
 
+        //Success
         void setHost(std::vector<Address>addrs)
         {
             for(auto& addr:addrs)
@@ -318,6 +389,7 @@ namespace gchrpc
             }
         }
 
+        //Success
         std::vector<Address> hosts()
         {
             // std::vector<Address> address(0);
@@ -334,6 +406,8 @@ namespace gchrpc
 
     class MessageFactory{
         public:
+
+        //Success
         static BaseMessage::ptr create(MType mtype)
         {
             switch (mtype)
@@ -353,6 +427,8 @@ namespace gchrpc
             }
             return BaseMessage::ptr();
         }
+
+        //Success
         template<typename T,typename ...Args>
         static std::shared_ptr<T> create(Args&& ...args)
         {
