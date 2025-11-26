@@ -114,9 +114,9 @@ namespace gchrpc
             }
 
             //Success
-            void SetServiceDescribe(const ServiceDescribe::ServiceCallBack callback)
+            void SetServiceDescribe(const ServiceDescribe::ServiceCallBack&& callback)
             {
-                _callback=callback;    
+                _callback=std::move(callback);    
             }
 
             //Success
@@ -183,8 +183,11 @@ namespace gchrpc
         {
             public:
             using ptr=std::shared_ptr<RpcRouter>;
+
             //success
             RpcRouter():_service_manager(std::make_shared<ServiceManager>()){}
+
+            //success
             void onRpcRequest(const BaseConnection::ptr& conn,RpcRequest::ptr& request)
             {
                 auto it=_service_manager->select(request->method());
@@ -211,6 +214,8 @@ namespace gchrpc
 
                 return response(conn,request,result,Rcode::RCODE_OK);
             }
+
+            //success
             void registerMethod(const ServiceDescribe::ptr& service)
             {
                 _service_manager->insert(service);
