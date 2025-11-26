@@ -184,6 +184,7 @@ namespace gchrpc
             public:
             using ptr=std::shared_ptr<RpcRouter>;
             //success
+            RpcRouter():_service_manager(std::make_shared<ServiceManager>()){}
             void onRpcRequest(const BaseConnection::ptr& conn,RpcRequest::ptr& request)
             {
                 auto it=_service_manager->select(request->method());
