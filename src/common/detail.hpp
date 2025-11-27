@@ -11,7 +11,7 @@ namespace gchrpc{
 
     #define LDEFAULT LDBG
 
-    //定义了一个日志,不想看了,以后再来吧
+    //!定义了一个日志,不想看了,以后再来吧
     #define LOG(level,format,...){\
         if(level>=LDEFAULT){\
             time_t t=time(NULL);\
@@ -65,7 +65,7 @@ namespace gchrpc{
 
     };
 
-    //生成一个密钥比如:ad2af789-d53c-154f-0000-000000000001,也不想看,看不懂
+    //!生成一个密钥比如:ad2af789-d53c-154f-0000-000000000001,也不想看,看不懂
     class UUID{
         public:
         static std::string uuid()

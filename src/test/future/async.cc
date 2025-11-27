@@ -1,29 +1,33 @@
 #include<iostream>
 #include<future>
 #include<thread>
+#include<unistd.h>
+#include<string>
+// int func(int input)
+// {
+//     sleep(5);
+//     return input*2;
+// }
 
-int Add(int num1,int num2)
+// int main()
+// {
+//     std::future<int>num=std::async(std::launch::async,func,10);
+    
+//     std::cout<<num.get()<<std::endl;
+// }
+void worker_thread(std::promise<std::string>&& p)
 {
-    std::cout<<"Add action!!!!"<<std::endl;
-    return num1+num2;
+
 }
 
 int main()
 {
-    // std::future<int> res = std::async(std::launch::deferred,Add,11,22);
-    // std::this_thread::sleep_for(std::chrono::seconds(1));
-    // std::cout<<"================================"<<std::endl;
-    // std::cout<<res.get()<<std::endl;
-    auto task=std::make_shared<std::packaged_task<int(int,int)>>(Add);
+    std::promise<std::string> promise;
 
-    std::future<int> res=task->get_future();
+    std::future<std::string>future=promise.get_future();
 
-    std::thread thr([task](){
-        (*task)(11,22);
-    });
+    std::thread t(worker_thread,std::move(promise));
 
-    std::cout<<res.get()<<std::endl;
-    // task(11,22);
-    thr.join();
-    return 0;
+    std::cout<<"主线程等待异步的结果....."<<std::endl;
+
 }
