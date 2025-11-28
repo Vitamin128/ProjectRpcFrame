@@ -21,8 +21,7 @@ namespace gchrpc
                 req->setId(UUID::uuid());
                 req->setMethod(method);
                 req->setMType(MType::REQ_RPC);
-                BaseMessage::ptr rep;
-
+                BaseMessage::ptr rep; 
                 bool ret=_requestor->send(conn,req,rep);
 
                 if(!ret)
