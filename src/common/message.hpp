@@ -407,7 +407,7 @@ namespace gchrpc
     class MessageFactory{
         public:
 
-        //Success
+        //Success返回基类
         static BaseMessage::ptr create(MType mtype)
         {
             switch (mtype)
@@ -428,7 +428,7 @@ namespace gchrpc
             return BaseMessage::ptr();
         }
 
-        //Success
+        //Success返回派生类
         template<typename T,typename ...Args>
         static std::shared_ptr<T> create(Args&& ...args)
         {
