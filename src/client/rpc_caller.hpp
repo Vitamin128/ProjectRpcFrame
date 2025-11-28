@@ -11,6 +11,8 @@ namespace gchrpc
             using JsonAsyncResponse=std::future<Json::Value>;
             using JsonResponseCallBack=std::function<void(const Json::Value&)>;
             RpcCaller(const Requestor::ptr& requestor):_requestor(requestor){}
+
+            //success同步调用,这里面有个有意思的设置,先设置了一个异步的send,然后在获取异步的send返回值的future就成了同步的send
             bool call(const BaseConnection::ptr& conn,const std::string& method,
                       const Json::Value& params,Json::Value& result)
             {
@@ -45,6 +47,8 @@ namespace gchrpc
                 return true;
                 
             }
+
+            //success发送request请求,给予一个future,返回一个异步的future
             bool call(const BaseConnection::ptr& conn,const std::string& method,
                       const Json::Value& params,JsonAsyncResponse& result)
             {
@@ -66,6 +70,8 @@ namespace gchrpc
                 }
                 return true;
             }
+
+            //success发送request请求,给予一个回调函数,不返回
             bool call(const BaseConnection::ptr& conn,const std::string& method,
                       const Json::Value& params,const JsonResponseCallBack& callback)
             {
@@ -76,7 +82,7 @@ namespace gchrpc
                 rp->setParams(params);
 
 
-                auto it=std::bind(&RpcCaller::callback1,this,callback,std::placeholders::_1);
+                auto it=std::bind(&RpcCaller::callbackfunc,this,callback,std::placeholders::_1);
                 bool ret=_requestor->send(conn,rp,it);
                 if(ret==false)
                 {
@@ -88,7 +94,7 @@ namespace gchrpc
             private:
 
             //success不获取Json::Value的结果,直接调用设置的回调函数
-            void callback1(const JsonResponseCallBack& cb,const BaseMessage::ptr& msg)
+            void callbackfunc(const JsonResponseCallBack& cb,const BaseMessage::ptr& msg)
             {
                 auto item=std::dynamic_pointer_cast<RpcResponse>(msg);
                 if(!item)
