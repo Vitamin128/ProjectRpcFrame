@@ -15,9 +15,10 @@ void MessageBack(const gchrpc::BaseConnection::ptr& conn, gchrpc::RpcRequest::pt
     std::cout<<msg->serialize()<<std::endl;
 }
 
-int func(const Json::Value& num1,Json::Value& num2)
+void func(const Json::Value& num1,Json::Value& num2)
 {
-    return num1["num1"].asInt()+num2["num2"].asInt();
+    ELOG("开始执行");
+    num2=num1["num1"].asInt()+num1["num2"].asInt();
 }
 int main()
 {
@@ -40,17 +41,15 @@ int main()
 
     auto it1=std::bind(&gchrpc::server::RpcRouter::onRpcRequest,&rpcrouter,std::placeholders::_1,std::placeholders::_2);
     // gchrpc::Dispatcher dispatcher;
-    gchrpc::CallbackT<gchrpc::RpcRequest> cb(it1);
+    // gchrpc::CallbackT<gchrpc::RpcRequest> cb(it1);
 
 
     gchrpc::Dispatcher dispatcher;
-    auto it2=std::bind(&gchrpc::Callback::onMessage,&cb,std::placeholders::_1,std::placeholders::_2);
-    dispatcher.registerHandler<gchrpc::RpcRequest>(gchrpc::MType::REQ_RPC,it2);
+    // auto it2=std::bind(&gchrpc::Callback::onMessage,&cb,std::placeholders::_1,std::placeholders::_2);
+    dispatcher.registerHandler<gchrpc::RpcRequest>(gchrpc::MType::REQ_RPC,it1);
 
 
     auto it=std::bind(&gchrpc::Dispatcher::OnMessage,&dispatcher,std::placeholders::_1,std::placeholders::_2);
     server->setMessageCallback(it);
     server->start();
-
-
 }
