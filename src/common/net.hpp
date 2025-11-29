@@ -214,11 +214,12 @@ namespace gchrpc
         private:
         void onConnection(const muduo::net::TcpConnectionPtr& conn)
         {
-            DLOG("连接有新的情况,开始处理,可能是建立或者断开");
+            ILOG("连接有新的情况,开始处理,可能是建立或者断开");
             if(conn->connected())
             {
                 //如果连接建立成功将连接存放到_conns中   
-                std::cout<<"连接建立"<<std::endl;
+                // std::cout<<"连接建立"<<std::endl;
+                ILOG("MuduoServer中连接建立");
                 auto muduo_conn=Connectionfactory::create(conn,_protocol);
                 {
                     std::unique_lock<std::mutex>lock(_mutex);
@@ -231,7 +232,8 @@ namespace gchrpc
             else
             {
                 //如果连接断开,检查连接是否存在conns中存在则删除,并进行回调
-                std::cout<<"连接断开"<<std::endl;
+                // std::cout<<"连接断开"<<std::endl;
+                ILOG("连接断开");
                 BaseConnection::ptr muduo_conn;
                 {
                     std::unique_lock<std::mutex>lock(_mutex);
@@ -249,11 +251,11 @@ namespace gchrpc
         }
         void onMessage(const muduo::net::TcpConnectionPtr&conn,muduo::net::Buffer*buf,muduo::Timestamp)
         {
-            DLOG("连接有数据的到来,开始处理");
+            ILOG("连接有数据的到来,开始处理");
             auto base_buf=BufferFactory::create(buf);
             while(1)
             {
-                //检查缓冲区报文是否完全
+                ILOG("检查缓冲区报文是否完全")
                 if(_protocol->canProcessed(base_buf)==false)
                 {
                     if(base_buf->readableSize()>maxDataSize)
@@ -265,7 +267,7 @@ namespace gchrpc
                     break;
                 }
                 BaseMessage::ptr msg;
-                //将缓冲区中的一个报文转化为BaseMessage的对象
+                ILOG("将缓冲区中的一个报文转化为BaseMessage的对象")
                 bool ret=_protocol->onMessage(base_buf,msg);
                 if(ret==false)
                 {
@@ -274,7 +276,7 @@ namespace gchrpc
                     return;
                 }
 
-                //根据连接找到对应的BaseConnection对象
+                ILOG("根据连接找到对应的BaseConnection对象")
                 BaseConnection::ptr base_conn;
                 {
                     std::unique_lock<std::mutex>lock(_mutex);
@@ -289,6 +291,7 @@ namespace gchrpc
                 //将BaseMessage的对象转化成string
                 if(_cb_message)
                 {
+                    ILOG("MuduoServer中使用绑定的函数处理")
                     _cb_message(base_conn,msg);
                 }
             }

@@ -5,7 +5,8 @@
 
 void ConnectionBack(const gchrpc::BaseConnection::ptr &bp)
 {
-    std::cout<<"连接已建立11111111111111111"<<std::endl;
+    // std::cout<<"连接已建立11111111111111111"<<std::endl;
+    ILOG("外置测试connection函数:连接已经建立");
 }
 
 void MessageBack(const gchrpc::BaseConnection::ptr& conn, gchrpc::RpcRequest::ptr &msg)
@@ -39,6 +40,7 @@ int main()
 
 
 
+    //success绑定router用于收取connection和message的函数
     auto it1=std::bind(&gchrpc::server::RpcRouter::onRpcRequest,&rpcrouter,std::placeholders::_1,std::placeholders::_2);
     // gchrpc::Dispatcher dispatcher;
     // gchrpc::CallbackT<gchrpc::RpcRequest> cb(it1);

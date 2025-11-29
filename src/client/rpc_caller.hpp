@@ -38,7 +38,7 @@ namespace gchrpc
                 }
                 if(result_rep->rcode()!=Rcode::RCODE_OK)
                 {
-                    ELOG("返回结果表示不正确,%s",errReason(result_rep->rcode()));
+                    ELOG("返回结果表示不正确,%s",errReason(result_rep->rcode()).c_str());
                     return false;
                 }
                 ELOG("返回完成");
@@ -103,7 +103,7 @@ namespace gchrpc
                 }
                 if(item->rcode()!=Rcode::RCODE_OK)
                 {
-                    ELOG("请求出错,错误信息为:%s",errReason(item->rcode()));
+                    ELOG("请求出错,错误信息为:%s",errReason(item->rcode()).c_str());
                     return;
                 }
                 cb(item->result());
@@ -119,7 +119,7 @@ namespace gchrpc
                 }
                 if(item->rcode()!=Rcode::RCODE_OK)
                 {
-                    ELOG("请求出错,错误信息为:%s",errReason(item->rcode()));
+                    ELOG("请求出错,错误信息为:%s",errReason(item->rcode()).c_str());
                     return;
                 }
                 result->set_value(item->result());
