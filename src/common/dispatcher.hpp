@@ -35,9 +35,9 @@ namespace gchrpc
     {
         public:
         using ptr=std::shared_ptr<Dispatcher>;
-        template<typename T>
 
         //Success
+        template<typename T>
         void registerHandler(MType mtype,const typename CallbackT<T>::MessageCallBack& handler)
         {
             std::unique_lock<std::mutex> lock(_mutex);

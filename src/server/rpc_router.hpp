@@ -34,15 +34,13 @@ namespace gchrpc
             params_desc(std::move(desc)),return_type(vtype)
             {}
 
-            //Success
-            //返回函数名
+            //Success返回函数名
             const std::string& method()
             {
                 return method_name;
             }
 
-            //success
-            //校验参数的字段名,并且字段对应的Value类型是否相同
+            //success校验Service的参数字段类型是否和Value类型是否相同
             bool paramCheck(const Json::Value& params)
             {
                 for(auto& desc:params_desc)
@@ -61,7 +59,7 @@ namespace gchrpc
                 return true;
             }
 
-            //success
+            //success用Service的回调函数处理参数并返回result
             bool call(const Json::Value& params,Json::Value& result)
             {
                 call_back(params,result);
@@ -74,8 +72,7 @@ namespace gchrpc
             }
             private:
 
-            //success
-            //校验返回值类型是否相同
+            //success校验返回值类型是否相同
             bool rtypeCheck(const Json::Value&val)
             {
                 return check(return_type,val);
@@ -114,7 +111,7 @@ namespace gchrpc
             }
 
             //Success
-            void SetServiceDescribe(const ServiceDescribe::ServiceCallBack&& callback)
+            void SetServiceDescribe(const ServiceDescribe::ServiceCallBack& callback)
             {
                 _callback=std::move(callback);    
             }
