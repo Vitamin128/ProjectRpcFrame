@@ -16,7 +16,7 @@ int main()
     client->connect();
 
 
-    gchrpc::RpcRequest::ptr rpcq=gchrpc::MessageFactory::create<gchrpc::RpcRequest>();
+    // gchrpc::RpcRequest::ptr rpcq=gchrpc::MessageFactory::create<gchrpc::RpcRequest>();
     // rpcq->setId(gchrpc::UUID::uuid());
     // rpcq->setMethod("add");
     // // rpcq->setParams();
