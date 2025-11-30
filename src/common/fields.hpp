@@ -84,10 +84,10 @@ namespace gchrpc
 
     enum class ServiceOptype
     {
-        SERVICE_REGISTRY=0,
-        SERVICE_DISCOVERY,
-        SERVICE_ONLINE,
-        SERVICE_OFFLINE,
-        SERVICE_UNKNOW
+        SERVICE_REGISTRY=0,//服务注册
+        SERVICE_DISCOVERY,//服务发现
+        SERVICE_ONLINE,//服务上线
+        SERVICE_OFFLINE,//服务下线
+        SERVICE_UNKNOW//位置服务
     };
 }
