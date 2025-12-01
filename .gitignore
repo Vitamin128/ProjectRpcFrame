@@ -7,7 +7,7 @@ bin-release/
 # Other files and folders
 .settings/
 
-build/
+build/release-cpp11/
 muduo/
 
 # demo
