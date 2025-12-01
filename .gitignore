@@ -7,8 +7,8 @@ bin-release/
 # Other files and folders
 .settings/
 
-build/release-cpp11/
-muduo/
+build/release-cpp11
+/gch/jsonrpc/muduo
 
 # demo
 # Executables
