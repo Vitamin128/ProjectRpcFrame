@@ -11,6 +11,8 @@ namespace gchrpc
         {
         public:
             using ptr = std::shared_ptr<ProviderManager>;
+
+            //success一个提供者的connection和它所能提供的方法和IP
             struct Provider
             {
                 using ptr = std::shared_ptr<Provider>;
@@ -27,6 +29,8 @@ namespace gchrpc
                     methods.push_back(method);
                 }
             };
+
+            //success选择提供者和方法,newhost是为了如果没有对应的提供者则添加
             void addprovider(const BaseConnection::ptr &newconn, const Address &newhost, const std::string &newmethod)
             {
                 Provider::ptr newprovider;
@@ -47,6 +51,7 @@ namespace gchrpc
                 newprovider->AppendMethod(newmethod);
             }
 
+            //success根据connection获取对应的提供者
             Provider::ptr GetProvider(const BaseConnection::ptr &conn)
             {
                 {
@@ -59,6 +64,8 @@ namespace gchrpc
                     return nullptr;
                 }
             }
+
+            //success删除对应的提供者
             void DelProvider(const BaseConnection::ptr &conn)
             {
                 std::unique_lock<std::mutex> lock(_mutex);
@@ -70,12 +77,18 @@ namespace gchrpc
 
                 for (auto &item : it->second->methods)
                 {
-                    _providers[item].erase(it->second);
+                    // _providers[item].erase(it->second);
+                    auto it1=_providers.find(item);
+                    if(it1!=_providers.end())
+                    {
+                        it1->second.erase(it->second);
+                    }
                 }
                 _conns.erase(conn);
                 return;
             }
 
+            //success能提供方法的提供者的所有IP
             std::vector<Address> HostMethod(const std::string &method)
             {
                 std::unique_lock<std::mutex> lock(_mutex);
@@ -98,10 +111,14 @@ namespace gchrpc
             std::unordered_map<BaseConnection::ptr, Provider::ptr> _conns;
         };
 
+
+        //success这里我们需要记住,就是客户端在它的内部会维护一个map表,这个表会有它的method对应的所有的服务端的host
         class DiscovererManager
         {
         public:
             using ptr = std::shared_ptr<DiscovererManager>;
+
+            //success记录一个连接和多少个那些个方法对应
             struct Discoverer
             {
                 using ptr = std::shared_ptr<Discoverer>;
@@ -115,6 +132,9 @@ namespace gchrpc
                     methods.push_back(newmethod);
                 }
             };
+
+
+            //success增加连接的方法
             Discoverer::ptr AddDiscoverer(const BaseConnection::ptr &conn, const std::string &newmethod)
             {
                 Discoverer::ptr newdiscoverer;
@@ -126,10 +146,12 @@ namespace gchrpc
                     {
                         newdiscoverer = std::make_shared<Discoverer>(conn);
                         conns[conn] = newdiscoverer;
+                        ILOG("创建Discoverer客户端");
                     }
                     else
                     {
                         newdiscoverer = it->second;
+                        ILOG("服务发现成功");
                     }
 
                     std::set<Discoverer::ptr> &set1 = discoverers[newmethod];
@@ -138,7 +160,9 @@ namespace gchrpc
                 newdiscoverer->AddMethod(newmethod);
                 return newdiscoverer;
             }
-            void DelDiscoverer(BaseConnection::ptr &conn)
+
+            //success删除连接
+            void DelDiscoverer(const BaseConnection::ptr &conn)
             {
                 {
                     std::unique_lock<std::mutex> lock(_mutex);
@@ -154,22 +178,33 @@ namespace gchrpc
                         auto &vec = discover->methods;
                         for (auto &meg : vec)
                         {
-                            discoverers[meg].erase(discover);
+                            // discoverers[meg].erase(discover);
+                            auto it=discoverers.find(meg);
+                            if(it!=discoverers.end())
+                            {
+                                it->second.erase(discover);
+                            }
                         }
                     }
                     conns.erase(conn);
                 }
             }
 
+            //success发送一个servicerequest给客户端，让客户端在维护的map添加一个方法对应的host
+
             void onlinenotify(const std::string &method, const Address &host)
             {
                 notify(method,host,ServiceOptype::SERVICE_ONLINE);
             }
+
+            //success发送一个servicerequest给客户端，让客户端在维护的map删除一个方法对应的host
             void offlinenotify(const std::string &method, const Address &host)
             {
                 notify(method,host,ServiceOptype::SERVICE_OFFLINE);
             }
         private:
+
+            //success给客户端发送一个servicerequest请求
             void notify(const std::string &method, const Address &host, const ServiceOptype &optype)
             {
                 std::set<Discoverer::ptr> it1;
@@ -210,7 +245,48 @@ namespace gchrpc
             PDManager():_providers(std::make_shared<ProviderManager>()),_discovers(std::make_shared<DiscovererManager>())
             {}
 
+            //success注册的对外接口用于处理连接和连接发送的请求
+            void onServiceResponse(const BaseConnection::ptr& conn,const ServiceRequest::ptr& svr_msg)
+            {
+                ServiceOptype svopt=svr_msg->optype();
+                if(svopt==ServiceOptype::SERVICE_DISCOVERY)
+                {
+                    
+                    ILOG("%s服务发现:%s",svr_msg->rid().c_str(),svr_msg->method().c_str());
+                    _discovers->AddDiscoverer(conn,svr_msg->method());
+                    return Discoverresponse(conn,svr_msg);
+                }
+                else if(svopt==ServiceOptype::SERVICE_REGISTRY)
+                {
+                    ILOG("%s:%d,服务注册:%s",svr_msg->host().first.c_str(),svr_msg->host().second,svr_msg->method().c_str());
+                    _providers->addprovider(conn,svr_msg->host(),svr_msg->method());
+                    _discovers->onlinenotify(svr_msg->method(),svr_msg->host());
+                    return Registryresponse(conn,svr_msg);
+                }
+                else
+                {
+                    ILOG("服务类型错误");
+                    return Errorresponse(conn,svr_msg);
+                }
+            }
+
+            //success关闭对应的连接和连接对应的服务
+            void onShutdown(const BaseConnection::ptr& conn)
+            {
+                auto it=_providers->GetProvider(conn);
+                if(it.get()!=nullptr)
+                {
+                    for(auto item:it->methods)
+                    {
+                        _discovers->offlinenotify(item,it->host);
+                    }
+                    _providers->DelProvider(conn);
+                }
+                _discovers->DelDiscoverer(conn);
+            }
             private:
+
+            //success服务错误回复
             void Errorresponse(const BaseConnection::ptr& conn,const ServiceRequest::ptr& sep)
             {
                 ServiceResponse::ptr msg_rep=MessageFactory::create<ServiceResponse>();
@@ -220,6 +296,8 @@ namespace gchrpc
                 conn->send(msg_rep);
             }
 
+
+            //success服务注册回复serviceresponse
             void Registryresponse(const BaseConnection::ptr& conn,const ServiceRequest::ptr& sep)
             {
                 ServiceResponse::ptr msg_rep=MessageFactory::create<ServiceResponse>();
@@ -229,6 +307,8 @@ namespace gchrpc
                 conn->send(msg_rep);
             }
 
+
+            //success服务发现回复serviceresponse
             void Discoverresponse(const BaseConnection::ptr& conn,const ServiceRequest::ptr& sep)
             {
                 ServiceResponse::ptr msg_rep=MessageFactory::create<ServiceResponse>();
