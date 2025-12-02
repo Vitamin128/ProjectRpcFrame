@@ -106,7 +106,7 @@ namespace gchrpc
 
 
             // success查找对应的method服务,如果没有该服务则发送一个服务请求,收到服务回复则构建一个服务
-            void ServiceDiscover(const BaseConnection::ptr &conn, const std::string &method, Address &host)
+            bool ServiceDiscover(const BaseConnection::ptr &conn, const std::string &method, Address &host)
             {
                 {
                     std::unique_lock<std::mutex> lock(_mutex);
@@ -117,7 +117,7 @@ namespace gchrpc
                         if (it->second && !it->second->empty())
                         {
                             host = it->second->GetHost();
-                            return;
+                            return true;
                         }
                     }
                 }
@@ -131,18 +131,18 @@ namespace gchrpc
                 if (ret == false)
                 {
                     ELOG("服务发现失败");
-                    return;
+                    return false;
                 }
                 ServiceResponse::ptr msg = std::dynamic_pointer_cast<ServiceResponse>(rep);
                 if (msg == nullptr)
                 {
                     ILOG("向下类型转化失败");
-                    return;
+                    return false;
                 }
                 if (msg->rcode() != Rcode::RCODE_OK)
                 {
                     ELOG("消息返回码错误:%s", errReason(msg->rcode()).c_str());
-                    return;
+                    return false;
                 }
                 // auto it=MethodHosts.find(method);
                 std::vector<Address> hosts = msg->hosts();
@@ -150,14 +150,14 @@ namespace gchrpc
                 if (newhosts->empty())
                 {
                     ELOG("无该服务的提供");
-                    return;
+                    return false;
                 }
 
                 {
                     std::unique_lock<std::mutex> lock(_mutex);
                     host = newhosts->GetHost();
                     MethodHosts[method] = newhosts;
-                    return;
+                    return true;
                 }
             }
 

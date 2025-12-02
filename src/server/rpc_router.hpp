@@ -26,8 +26,7 @@ namespace gchrpc
             //参数类型描述
             using ParamsDescribe=std::pair<std::string,VType>;
 
-            //Success
-            //构造服务函数
+            //Success构造服务函数服务包括方法名,方法参数描述,返回值类型,回调函数
             ServiceDescribe(std::string&& mname,std::vector<ParamsDescribe>&& desc,
             VType vtype,ServiceCallBack&& handler):
             method_name(std::move(mname)),call_back(std::move(handler)),
@@ -78,8 +77,7 @@ namespace gchrpc
                 return check(return_type,val);
             }
 
-            //success
-            //校验VTye是否对应基准值
+            //success校验Json是否对应基准值
             bool check(VType vtype,const Json::Value& val)
             {
                 switch (vtype)
@@ -176,6 +174,7 @@ namespace gchrpc
             std::unordered_map<std::string,ServiceDescribe::ptr>_services;
         };
 
+
         class RpcRouter
         {
             public:
@@ -184,7 +183,7 @@ namespace gchrpc
             //success
             RpcRouter():_service_manager(std::make_shared<ServiceManager>()){}
 
-            //success
+            //success服务端处理报文
             void onRpcRequest(const BaseConnection::ptr& conn,RpcRequest::ptr& request)
             {
                 auto it=_service_manager->select(request->method());
@@ -212,14 +211,14 @@ namespace gchrpc
                 return response(conn,request,result,Rcode::RCODE_OK);
             }
 
-            //success
+            //success注册一个服务的方法
             void registerMethod(const ServiceDescribe::ptr& service)
             {
                 _service_manager->insert(service);
             }
             private:
 
-            //success
+            //success发送一个回复的报文
             void response(const BaseConnection::ptr& conn,const RpcRequest::ptr& rqs
                 ,const Json::Value& body,Rcode rcode)
                 {
