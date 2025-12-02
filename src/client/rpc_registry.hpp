@@ -102,17 +102,19 @@ namespace gchrpc
             using ptr = std::shared_ptr<Discoverer>;
             using offlinefunction = std::function<void(const Address &)>;
             Discoverer(const offlinefunction &offfunction, const Requestor::ptr &requestor) : _off_function(offfunction), _requestor(requestor)
-            {
-            }
+            {}
 
+
+            // success查找对应的method服务,如果没有该服务则发送一个服务请求,收到服务回复则构建一个服务
             void ServiceDiscover(const BaseConnection::ptr &conn, const std::string &method, Address &host)
             {
                 {
                     std::unique_lock<std::mutex> lock(_mutex);
-                    if (MethodHosts.find(method) != MethodHosts.end())
+                    auto it = MethodHosts.find(method);
+                    if (it!= MethodHosts.end())
                     {
-                        auto it = MethodHosts.find(method);
-                        if (it->second &&!it->second->empty())
+                        // auto it = MethodHosts.find(method);
+                        if (it->second && !it->second->empty())
                         {
                             host = it->second->GetHost();
                             return;
@@ -124,9 +126,9 @@ namespace gchrpc
                 req->setMethod(method);
                 req->setOptype(ServiceOptype::SERVICE_DISCOVERY);
                 BaseMessage::ptr rep;
-                bool ret=_requestor->send(conn, req, rep);
+                bool ret = _requestor->send(conn, req, rep);
 
-                if(ret==false)
+                if (ret == false)
                 {
                     ELOG("服务发现失败");
                     return;
@@ -144,26 +146,71 @@ namespace gchrpc
                 }
                 // auto it=MethodHosts.find(method);
                 std::vector<Address> hosts = msg->hosts();
-                MethodHost::ptr newhosts=std::make_shared<MethodHost>(hosts);
-                if(newhosts->empty())
+                MethodHost::ptr newhosts = std::make_shared<MethodHost>(hosts);
+                if (newhosts->empty())
                 {
                     ELOG("无该服务的提供");
                     return;
                 }
 
                 {
-                    std::unique_lock<std::mutex>lock(_mutex);
-                    host=newhosts->GetHost();
-                    MethodHosts[method]=newhosts;   
+                    std::unique_lock<std::mutex> lock(_mutex);
+                    host = newhosts->GetHost();
+                    MethodHosts[method] = newhosts;
                     return;
                 }
-                
+            }
+
+            void onServiceRequest(const BaseConnection::ptr &conn, const ServiceRequest::ptr &msg)
+            {
+                {
+                    std::unique_lock<std::mutex>lock(_mutex);
+                    if(msg->optype()==ServiceOptype::SERVICE_ONLINE)
+                    {
+                        auto it=MethodHosts.find(msg->method());
+                        if(it!=MethodHosts.end())
+                        {
+                            it->second->AddMethodHost(msg->host());
+                        }
+                        else
+                        {
+                            MethodHost::ptr newMethodHost=std::make_shared<MethodHost>();
+                            newMethodHost->AddMethodHost(msg->host());
+                            MethodHosts[msg->method()]=newMethodHost;
+                        }
+                        return;
+
+                    }
+                    else if(msg->optype()==ServiceOptype::SERVICE_OFFLINE)
+                    {
+                        auto it=MethodHosts.find(msg->method());
+                        if(it!=MethodHosts.end())
+                        {
+                            it->second->RemoveHost(msg->host());
+                        }
+                        else
+                        {
+                            ELOG("不存在该服务");
+                            return;
+                        }
+                    }
+                    else
+                    {
+                        ELOG("服务操作类型错误");
+                        return;
+                    }
+                }
+                _off_function(msg->host());
             }
 
         private:
             std::mutex _mutex;
+
+            // success消息转接区
             Requestor::ptr _requestor;
             offlinefunction _off_function;
+
+            // success一个服务对应的几个服务器地址
             std::unordered_map<std::string, MethodHost::ptr> MethodHosts;
         };
     }

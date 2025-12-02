@@ -10,7 +10,7 @@ namespace gchrpc
         virtual void onMessage(const BaseConnection::ptr& conn,BaseMessage::ptr& msg)=0;
     };
 
-    //Success
+    //Success这里的_handler
     template<typename T>
     class CallbackT:public Callback
     {
@@ -36,7 +36,7 @@ namespace gchrpc
         public:
         using ptr=std::shared_ptr<Dispatcher>;
 
-        //Success
+        //Success针对于每个消息类型进行自定义回调函数的处理;
         template<typename T>//success ////const std::function<void(const BaseConnection::ptr& conn,std::shared_ptr<T>& msg)>
         void registerHandler(MType mtype,const typename CallbackT<T>::MessageCallBack& handler)
         {
@@ -45,7 +45,7 @@ namespace gchrpc
             _handlers.insert(std::make_pair(mtype,item));
         }
 
-        //Success
+        //Success使用CallbackT内置的函数处理相关的connection和basemessage
         void OnMessage(const BaseConnection::ptr& conn,BaseMessage::ptr& msg)
         {
             std::unique_lock<std::mutex> lock(_mutex);
