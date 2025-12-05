@@ -67,7 +67,139 @@ namespace gchrpc
             Dispatcher::ptr _dispatcher;
         };
 
+        class RpcClient
+        {
+            public:
+            using ptr=std::shared_ptr<RpcClient>;
+            RpcClient(bool enableDiscovery,const std::string& ip,const int& port):
+            _enableDiscovery(enableDiscovery),
+            _requestor(std::make_shared<Requestor>()),
+            _dispatcher(std::make_shared<Dispatcher>()),
+            _caller(std::make_shared<RpcCaller>(_requestor))
+            {
+                auto rsp_cb=std::bind(&Requestor::onResponse,_requestor.get(),std::placeholders::_1,std::placeholders::_2);
+                _dispatcher->registerHandler<BaseMessage>(MType::RSP_RPC,rsp_cb);
+
+                if(enableDiscovery)
+                {
+                    auto offline=std::bind(&RpcClient::DelClient,this,std::placeholders::_1);
+                    _discovery_client=std::make_shared<DiscoveryClient>(ip,port,offline);
+                }
+                else
+                {
+                    auto message_dis=std::bind(&Dispatcher::OnMessage,_dispatcher.get()
+                    ,std::placeholders::_1,std::placeholders::_2);
+                    _rpc_client=Clientfactory::create(ip,port);
+                    _rpc_client->setMessageCallback(message_dis);
+                    _rpc_client->connect();
+                }
+            }
+
+            bool call(const std::string& method,const Json::Value& params,Json::Value& result)
+            {
+                auto it=GetClient(method);
+                if(it==nullptr)
+                {
+                    return false;
+                }
+                return _caller->call(it->connection(),method,params,result);
+            }
+            bool call(const std::string& method,const Json::Value& params,RpcCaller::JsonAsyncResponse& result)
+            {
+                auto it=GetClient(method);
+                if(it==nullptr)
+                {
+                    return false;
+                }
+                return _caller->call(it->connection(),method,params,result);
+            }
+            bool call(const std::string& method,const Json::Value& params,RpcCaller::JsonResponseCallBack& result)
+            {
+                auto it=GetClient(method);
+                if(it==nullptr)
+                {
+                    return false;
+                }
+                return _caller->call(it->connection(),method,params,result);
+            }
+            private:
+            BaseClient::ptr NewClient(const Address& host)
+            {
+                auto dis=std::bind(&Dispatcher::OnMessage,_dispatcher.get(),std::placeholders::_1,std::placeholders::_2);
+                BaseClient::ptr newclient=Clientfactory::create(host.first,host.second);
+                // PutClient(host,newclient);
+                newclient->setMessageCallback(dis);
+                newclient->connect();
+                PutClient(host,newclient);
+                return newclient;
+            }
+            BaseClient::ptr GetClient(const Address& host)
+            {
+                std::unique_lock<std::mutex>lock(_mutex);
+                auto it=_rpc_clients.find(host);
+                if(it!=_rpc_clients.end())
+                {
+                    return it->second;
+                }
+                return nullptr;
+            }
+            BaseClient::ptr GetClient(const std::string& method)
+            {
+                Address host;
+                BaseClient::ptr retclient;
+                if(_enableDiscovery)
+                {
+                    bool ret=_discovery_client->ServiceDiscover(method,host);
+                    if(ret==false)
+                    {
+                        ELOG("无该方法的服务");
+                        return nullptr;
+                    }
+                    retclient=GetClient(host);
+                    if(retclient==nullptr)
+                    {
+                        retclient=NewClient(host);
+                    }
+                }
+                else
+                {
+                    retclient=_rpc_client;
+                }
+                return retclient;
+            }
+            void PutClient(const Address& host,const BaseClient::ptr& client)
+            {
+                std::unique_lock<std::mutex>lock(_mutex);
+                _rpc_clients.insert(std::make_pair(host,client));
+            }
 
 
+            void DelClient(const Address& host)
+            {
+                std::unique_lock<std::mutex>lock(_mutex);
+                _rpc_clients.erase(host);
+            }
+
+
+            private:
+            struct AddHash
+            {
+                size_t operator()(const Address& addr) const
+                {
+                    std::string AddString=addr.first+std::to_string(addr.second);
+                    return std::hash<std::string>{}(AddString);
+                }
+            };
+            bool _enableDiscovery;
+            DiscoveryClient::ptr _discovery_client;
+            Requestor::ptr _requestor;
+            RpcCaller::ptr _caller;
+            Dispatcher::ptr _dispatcher;
+            BaseClient::ptr _rpc_client;
+            std::mutex _mutex;
+            std::unordered_map<Address,BaseClient::ptr,AddHash> _rpc_clients;
+        };
+
+        
     }
 }
