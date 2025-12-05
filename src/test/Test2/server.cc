@@ -5,7 +5,7 @@
 #include"../../server/rpc_server.hpp"
 void func(const Json::Value& params,Json::Value& result)
 {
-    result["result"]=params["num1"].asInt()+params["num2"].asInt();
+    result=params["num1"].asInt()+params["num2"].asInt();
 }
 
 int main()

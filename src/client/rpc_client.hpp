@@ -101,6 +101,7 @@ namespace gchrpc
                 auto it=GetClient(method);
                 if(it==nullptr)
                 {
+                    ELOG("获取客户端失败");
                     return false;
                 }
                 return _caller->call(it->connection(),method,params,result);
@@ -110,6 +111,7 @@ namespace gchrpc
                 auto it=GetClient(method);
                 if(it==nullptr)
                 {
+                    ELOG("获取客户端失败");
                     return false;
                 }
                 return _caller->call(it->connection(),method,params,result);
@@ -119,6 +121,7 @@ namespace gchrpc
                 auto it=GetClient(method);
                 if(it==nullptr)
                 {
+                    ELOG("获取客户端失败");
                     return false;
                 }
                 return _caller->call(it->connection(),method,params,result);
@@ -159,6 +162,7 @@ namespace gchrpc
                     retclient=GetClient(host);
                     if(retclient==nullptr)
                     {
+                        ILOG("开始创建client");
                         retclient=NewClient(host);
                     }
                 }

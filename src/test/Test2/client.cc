@@ -6,13 +6,13 @@
 
 int main()
 {
-    gchrpc::client::RpcClient::ptr client=std::make_shared<gchrpc::client::RpcClient>(true,"127.0.0.1",8080);
+    gchrpc::client::RpcClient::ptr client=std::make_shared<gchrpc::client::RpcClient>(true,"127.0.0.1",8090);
     Json::Value params;
     params["num1"]=100;
     params["num2"]=100;
     Json::Value result;
     client->call("Add",params,result);
-    std::cout<<result["result"].asInt()<<std::endl;
+    std::cout<<result.asInt()<<std::endl;
     while(1)
     {
         sleep(1);
