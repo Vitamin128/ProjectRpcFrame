@@ -12,7 +12,8 @@ namespace gchrpc
         {
             public:
             using ptr=std::shared_ptr<RegistryServer>;
-            RegistryServer(const int& port)
+            RegistryServer(const int& port):_dispatcher(std::make_shared<Dispatcher>()),
+            _pdmanager(std::make_shared<PDManager>())
             {
                 _server=Serverfactory::create(port);
                 auto it1=std::bind(&PDManager::onServiceResponse,_pdmanager.get(),std::placeholders::_1,std::placeholders::_2);
@@ -21,7 +22,7 @@ namespace gchrpc
                 auto it2=std::bind(&Dispatcher::OnMessage,_dispatcher.get(),std::placeholders::_1,std::placeholders::_2);
                 _server->setMessageCallback(it2);
 
-                auto it3=std::bind(&ShutDown,this,std::placeholders::_1);
+                auto it3=std::bind(&RegistryServer::ShutDown,this,std::placeholders::_1);
                 _server->setCloseCallback(it3);
             }
             void Start()

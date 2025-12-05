@@ -3,6 +3,6 @@
 int main()
 {
     // gchrpc::server::PDManager::ptr registry=std::make_shared<gchrpc::server::PDManager>();
-    gchrpc::server::RegistryServer::ptr registry=std::make_shared<gchrpc::server::RegistryServer>(9090);
+    gchrpc::server::RegistryServer::ptr registry=std::make_shared<gchrpc::server::RegistryServer>(8090);
     registry->Start();
 }

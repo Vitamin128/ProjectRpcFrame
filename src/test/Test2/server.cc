@@ -11,7 +11,7 @@ void func(const Json::Value& params,Json::Value& result)
 int main()
 {
     gchrpc::Address LocalAddress("0.0.0.0",8080);
-    gchrpc::Address RegistryAddress("127.0.0.1",9090);
+    gchrpc::Address RegistryAddress("127.0.0.1",8090);
     gchrpc::server::RpcServer::ptr server=std::make_shared<gchrpc::server::RpcServer>(LocalAddress,true,RegistryAddress);
     gchrpc::server::ServiceDescribeFactory buildService;
     buildService.SetMethodName("Add");
