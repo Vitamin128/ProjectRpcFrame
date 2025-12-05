@@ -1,3 +1,4 @@
+#pragma once
 #include"../common/dispatcher.hpp"
 #include"../client/rpc_client.hpp"
 #include"rpc_router.hpp"

@@ -1,3 +1,4 @@
+#pragma once
 #include"../common/dispatcher.hpp"
 #include"requestor.hpp"
 #include"rpc_caller.hpp"

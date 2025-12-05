@@ -1,3 +1,4 @@
+#pragma once
 #include"requestor.hpp"
 
 namespace gchrpc 
