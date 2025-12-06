@@ -3,6 +3,9 @@
 #include"../client/rpc_client.hpp"
 #include"rpc_router.hpp"
 #include"rpc_registry.hpp"
+#include "rpc_topic.hpp"
+#include <functional>
+#include <memory>
 
 namespace gchrpc
 {
@@ -90,6 +93,38 @@ namespace gchrpc
             Dispatcher::ptr _dispatcher;
             BaseServer::ptr _server;
 
+        };
+
+        class TopicServer
+        {
+            public:
+            using ptr=std::shared_ptr<TopicServer>;
+            TopicServer(const int& port):_topic_manager(std::make_shared<TopicManager>()),
+            _dispatcher(std::make_shared<Dispatcher>())
+            {
+                auto it1=std::bind(&TopicManager::Ontopicrequest,_topic_manager.get(),std::placeholders::_1,std::placeholders::_2);
+                _dispatcher->registerHandler<TopicRequest>(MType::REQ_TOPIC,it1);
+
+                _server=Serverfactory::create(port);
+                auto it2=std::bind(&Dispatcher::OnMessage,_dispatcher.get(),std::placeholders::_1,std::placeholders::_2);
+                _server->setMessageCallback(it2);
+
+                auto it3=std::bind(&TopicServer::onConnectionShutdown,this,std::placeholders::_1);
+                _server->setCloseCallback(it3);
+            }
+            void Start()
+            {
+                _server->start();
+            }
+            private:
+            void onConnectionShutdown(const BaseConnection::ptr& conn)
+            {
+                _topic_manager->Onshutdown(conn);
+            }
+            private:
+            TopicManager::ptr _topic_manager;
+            Dispatcher::ptr _dispatcher;
+            BaseServer::ptr _server;
         };
     }
 }
