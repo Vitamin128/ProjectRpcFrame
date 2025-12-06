@@ -1,15 +1,76 @@
 #pragma once
 #include "../common/net.hpp"
+#include <unordered_map>
 #include "../common/message.hpp"
 #include <memory>
 #include <mutex>
 #include <unordered_set>
+#include <vector>
 namespace gchrpc
 {
     namespace server
     {
         class TopicManager
         {
+        private:
+            struct subscriber
+            {
+                using ptr = std::shared_ptr<subscriber>;
+                std::mutex _mutex;
+                BaseConnection::ptr _conn;
+                // std::vector<std::string>topics;
+                std::unordered_set<std::string> _topics;
+                subscriber(const BaseConnection::ptr &conn) : _conn(conn) {}
+                void AppendTopic(const std::string &newtopic)
+                {
+                    std::unique_lock<std::mutex> lock(_mutex);
+                    _topics.insert(newtopic);
+                }
+                void RemoveTopic(const std::string &nowtopic)
+                {
+                    std::unique_lock<std::mutex> lock(_mutex);
+                    if (_topics.find(nowtopic) != _topics.end())
+                    {
+                        _topics.erase(nowtopic);
+                    }
+                }
+            };
+            struct topic
+            {
+                using ptr = std::shared_ptr<topic>;
+                std::mutex _mutex;
+                std::string _topic_name;
+                std::unordered_set<subscriber::ptr> _subscribers;
+                topic(const std::string &topic_name) : _topic_name(topic_name) {}
+                std::unordered_set<subscriber::ptr> GetSubscribers()
+                {
+                    std::unique_lock<std::mutex>lock(_mutex);
+                    return _subscribers;
+                }
+                void AppendSubscriber(const subscriber::ptr &newsubscriber)
+                {
+                    std::unique_lock<std::mutex> lock(_mutex);
+                    _subscribers.insert(newsubscriber);
+                }
+                void RemoveSubscriber(const subscriber::ptr &nowsubscriber)
+                {
+                    std::unique_lock<std::mutex> lock(_mutex);
+                    if (_subscribers.find(nowsubscriber) != _subscribers.end())
+                    {
+                        _subscribers.erase(nowsubscriber);
+                    }
+                }
+                void PublishMessage(const BaseMessage::ptr &msg)
+                {
+                    std::unique_lock<std::mutex> lock(_mutex);
+                    for (auto &it : _subscribers)
+                    {
+                        it->_conn->send(msg);
+                    }
+                }
+            };
+
+
         public:
             using ptr = std::shared_ptr<TopicManager>;
             void Ontopicrequest(const BaseConnection::ptr& conn,const TopicRequest::ptr& msg)
@@ -50,8 +111,28 @@ namespace gchrpc
             }
             void Onshutdown(const BaseConnection::ptr& conn)
             {
-                // std::unordered_set<subscriber> subscribers=ManagerSubscribes.
-                auto it=managersub
+                std::vector<topic::ptr> topics;
+                subscriber::ptr optsubscriber;
+                {
+                  std::unique_lock<std::mutex> lock(_mutex);
+                  auto Itsubscribe = ManagerSubscribes.find(conn);
+                  if (Itsubscribe == ManagerSubscribes.end()) {
+                    return;
+                  }
+                  optsubscriber=Itsubscribe->second;
+                  ManagerSubscribes.erase(conn);
+                //   optsubscriber=Itsubscribe->second;
+                  for (auto &item : optsubscriber->_topics) {
+                    auto it = ManagerTopics.find(item);
+                    if (it != ManagerTopics.end()) {
+                      topics.push_back(it->second);
+                    }
+                  }
+                }
+                for(auto& singletopic:topics)
+                {
+                    singletopic->RemoveSubscriber(optsubscriber);
+                }
             }
         private:
             void Errorresponse(const BaseConnection::ptr& conn,const TopicRequest::ptr& msg,const Rcode& rcode)
@@ -89,7 +170,7 @@ namespace gchrpc
                         return;
                     }
                     opttopic = topic_it->second;
-                    ManagerTopics.erase(msg->topicKey());
+                    ManagerTopics.erase(topic_it);
                 }
                 subscriberArr = opttopic->GetSubscribers();
                 for (auto &it : subscriberArr)
@@ -161,7 +242,7 @@ namespace gchrpc
                     auto it = ManagerTopics.find(msg->topicKey());
                     if (it != ManagerTopics.end())
                     {
-                        PublishTopic = ManagerTopics[msg->topicKey()];
+                        PublishTopic = it->second;
                     }
                     else
                     {
@@ -171,65 +252,6 @@ namespace gchrpc
                 PublishTopic->PublishMessage(msg);
                 return true;
             }
-
-        private:
-            struct subscriber
-            {
-                using ptr = std::shared_ptr<subscriber>;
-                std::mutex _mutex;
-                BaseConnection::ptr _conn;
-                // std::vector<std::string>topics;
-                std::unordered_set<std::string> _topics;
-                subscriber(const BaseConnection::ptr &conn) : _conn(conn) {}
-                void AppendTopic(const std::string &newtopic)
-                {
-                    std::unique_lock<std::mutex> lock(_mutex);
-                    _topics.insert(newtopic);
-                }
-                void RemoveTopic(const std::string &nowtopic)
-                {
-                    std::unique_lock<std::mutex> lock(_mutex);
-                    if (_topics.find(nowtopic) != _topics.end())
-                    {
-                        _topics.erase(nowtopic);
-                    }
-                }
-            };
-            struct topic
-            {
-                using ptr = std::shared_ptr<topic>;
-                std::mutex _mutex;
-                std::string _topic_name;
-                std::unordered_set<subscriber::ptr> _subscribers;
-                topic(const std::string &topic_name) : _topic_name(topic_name) {}
-                std::unordered_set<subscriber::ptr> GetSubscribers()
-                {
-                    std::unique_lock<std::mutex>lock(_mutex);
-                    return _subscribers;
-                }
-                void AppendSubscriber(const subscriber::ptr &newsubscriber)
-                {
-                    std::unique_lock<std::mutex> lock(_mutex);
-                    _subscribers.insert(newsubscriber);
-                }
-                void RemoveSubscriber(const subscriber::ptr &nowsubscriber)
-                {
-                    std::unique_lock<std::mutex> lock(_mutex);
-                    if (_subscribers.find(nowsubscriber) != _subscribers.end())
-                    {
-                        _subscribers.erase(nowsubscriber);
-                    }
-                }
-                void PublishMessage(const BaseMessage::ptr &msg)
-                {
-                    std::unique_lock<std::mutex> lock(_mutex);
-                    for (auto &it : _subscribers)
-                    {
-                        it->_conn->send(msg);
-                    }
-                }
-            };
-
         private:
             std::mutex _mutex;
             std::unordered_map<std::string, topic::ptr> ManagerTopics;
