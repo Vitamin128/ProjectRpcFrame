@@ -195,7 +195,7 @@ namespace gchrpc
                 // ManagerTopics.erase(msg->topicKey());
             }
 
-            //
+            //success 订阅者发起订阅
             bool Topicsubscribe(const BaseConnection::ptr &conn, const TopicRequest::ptr &msg)
             {
                 topic::ptr opttopic;
@@ -225,6 +225,8 @@ namespace gchrpc
                 opttopic->AppendSubscriber(optsub);
                 return true;
             }
+
+            //success 订阅者取消订阅
             void Topiccancel(const BaseConnection::ptr &conn, const TopicRequest::ptr &msg)
             {
                 subscriber::ptr client;
@@ -251,6 +253,8 @@ namespace gchrpc
                     Topic->RemoveSubscriber(client);
                 }
             }
+
+            //success 订阅者发布订阅消息
             bool Topicpublish(const BaseConnection::ptr &conn, const TopicRequest::ptr &msg)
             {
                 topic::ptr PublishTopic;
