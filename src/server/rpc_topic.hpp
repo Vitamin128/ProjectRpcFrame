@@ -13,6 +13,9 @@ namespace gchrpc
         class TopicManager
         {
         private:
+
+
+            //success 订阅者的结构体封装baseconnection
             struct subscriber
             {
                 using ptr = std::shared_ptr<subscriber>;
@@ -35,6 +38,9 @@ namespace gchrpc
                     }
                 }
             };
+
+
+            //success订阅端的结构体封装订阅名string和订阅者subscriber
             struct topic
             {
                 using ptr = std::shared_ptr<topic>;
@@ -73,6 +79,9 @@ namespace gchrpc
 
         public:
             using ptr = std::shared_ptr<TopicManager>;
+
+
+            //success 用于topic接收消息的接口
             void Ontopicrequest(const BaseConnection::ptr& conn,const TopicRequest::ptr& msg)
             {
                 bool ret=true;
@@ -107,8 +116,10 @@ namespace gchrpc
                     Errorresponse(conn,msg,Rcode::RCODE_NOT_FOUND_TOPIC);
                 }
                 // Topicresponse(conn,msg);
-
             }
+
+
+            //success 用于topic断开订阅者的接口
             void Onshutdown(const BaseConnection::ptr& conn)
             {
                 std::vector<topic::ptr> topics;
@@ -135,6 +146,7 @@ namespace gchrpc
                 }
             }
         private:
+        //success 错误操作回复
             void Errorresponse(const BaseConnection::ptr& conn,const TopicRequest::ptr& msg,const Rcode& rcode)
             {
                 TopicResponse::ptr rep=MessageFactory::create<TopicResponse>();
@@ -143,6 +155,7 @@ namespace gchrpc
                 rep->setRCode(rcode);
                 conn->send(rep);
             }
+            //success 正确操作回复
             void Topicresponse(const BaseConnection::ptr& conn,const TopicRequest::ptr& msg)
             {
                 TopicResponse::ptr rep=MessageFactory::create<TopicResponse>();
@@ -151,12 +164,14 @@ namespace gchrpc
                 rep->setRCode(Rcode::RCODE_OK);
                 conn->send(rep);
             }
+            //success 订阅创建
             void Topiccreate(const BaseConnection::ptr &conn, const TopicRequest::ptr& msg)
             {
                 std::unique_lock<std::mutex>lock(_mutex);
                 auto it=std::make_shared<topic>(msg->topicKey());
                 ManagerTopics.insert(std::make_pair(msg->topicKey(),it));
             }
+            //success 订阅删除
             void Topicremove(const BaseConnection::ptr &conn, const TopicRequest::ptr &msg)
             {
                 topic::ptr opttopic;
@@ -179,6 +194,8 @@ namespace gchrpc
                 }
                 // ManagerTopics.erase(msg->topicKey());
             }
+
+            //
             bool Topicsubscribe(const BaseConnection::ptr &conn, const TopicRequest::ptr &msg)
             {
                 topic::ptr opttopic;
