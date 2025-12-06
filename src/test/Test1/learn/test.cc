@@ -2,7 +2,7 @@ using namespace std;
 #include<iostream>
 #include<memory>
 #include<string>
-#include"../../detail.hpp"
+// #include"../../detail.hpp"
 struct test
 {
     std::string str="dasdasdas";
@@ -11,6 +11,6 @@ struct test
 
 int main()
 {
-    std::cout<<gchrpc::UUID::uuid()<<std::endl;
+    // std::cout<<gchrpc::UUID::uuid()<<std::endl;
 
 }
