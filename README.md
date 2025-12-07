@@ -1,4 +1,4 @@
-# GCHRPC - 基于 Muduo 的高性能 C++ JSON-RPC 框架
+# 基于 Muduo 的高性能 JSON-RPC 框架
 
 ![Language](https://img.shields.io/badge/language-C++11-orange.svg)
 ![Platform](https://img.shields.io/badge/platform-Linux-blue.svg)
@@ -6,7 +6,7 @@
 
 ## 📖 项目简介
 
-**GCHRPC** 是一个轻量级、高性能的分布式 RPC (Remote Procedure Call) 框架。底通信层基于 [Muduo](https://github.com/chenshuo/muduo) 网络库实现，采用 JSON (JsonCpp) 作为序列化协议。
+**JSON-RPC** 是一个轻量级、高性能的分布式 RPC (Remote Procedure Call) 框架。底通信层基于 [Muduo](https://github.com/chenshuo/muduo) 网络库实现，采用 JSON (JsonCpp) 作为序列化协议。
 
 该框架不仅支持标准的 RPC 调用，还内置了**服务注册与发现中心**以及**消息队列（发布/订阅）**功能，能够满足微服务架构下的基本通信需求。
 
