@@ -1,9 +1,3 @@
-这是一个为您定制的 `README.md` 文件，适用于 Gitee 或 GitHub 项目主页。
-
-该文档基于您提供的代码结构进行编写，涵盖了项目介绍、核心特性、环境依赖、快速开始（RPC 调用、服务注册发现、发布订阅）以及编译构建方法。
-
----
-
 # GCHRPC - 基于 Muduo 的高性能 C++ JSON-RPC 框架
 
 ![Language](https://img.shields.io/badge/language-C++11-orange.svg)
