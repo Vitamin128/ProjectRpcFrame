@@ -47,9 +47,12 @@ namespace gchrpc
             _client(Clientfactory::create(ip,port)),
             _dispatcher(std::make_shared<Dispatcher>())
             {
+                //success这个MType::REQ_SERVICE一般用于注册服务端对客户端进行上线或下线的通知
                 auto req=bind(&Discoverer::onServiceRequest,_discover.get(),std::placeholders::_1,std::placeholders::_2);
                 _dispatcher->registerHandler<ServiceRequest>(MType::REQ_SERVICE,req);
 
+
+                //success当服务端发送一个服务发现请求后，这里的Requestor将会接收到注册中心返回的请求，并将服务的地址保存起来
                 auto rep=bind(&Requestor::onResponse,_requestor.get(),std::placeholders::_1,std::placeholders::_2);
                 _dispatcher->registerHandler<BaseMessage>(MType::RSP_SERVICE,rep);
 
@@ -60,11 +63,12 @@ namespace gchrpc
 
             bool ServiceDiscover(const std::string& method,Address& host)
             {
+                //success讲host设置为method对应的服务，如果没有发现method，则向服务注册中心发送一个注册请求
                 return _discover->ServiceDiscover(_client->connection(),method,host);
             }
             private:
             Requestor::ptr _requestor;
-            Discoverer::ptr _discover;
+            Discoverer::ptr _discover;  //success存储了客户端已经发现的服务
             // Requestor::ptr _requestor;
             BaseClient::ptr _client;
             Dispatcher::ptr _dispatcher;
@@ -80,6 +84,8 @@ namespace gchrpc
             _dispatcher(std::make_shared<Dispatcher>()),
             _caller(std::make_shared<RpcCaller>(_requestor))
             {
+
+                //success这里是等_caller调用完成之后,清空发送的描述信息
                 auto rsp_cb=std::bind(&Requestor::onResponse,_requestor.get(),std::placeholders::_1,std::placeholders::_2);
                 _dispatcher->registerHandler<BaseMessage>(MType::RSP_RPC,rsp_cb);
 
@@ -98,6 +104,7 @@ namespace gchrpc
                 }
             }
 
+            //success这里的_caller会根据服务对应的客户端的connection将消息发送出去,并且同一由同一个Requestor来处理回复
             bool call(const std::string& method,const Json::Value& params,Json::Value& result)
             {
                 auto it=GetClient(method);
@@ -108,6 +115,7 @@ namespace gchrpc
                 }
                 return _caller->call(it->connection(),method,params,result);
             }
+
             bool call(const std::string& method,const Json::Value& params,RpcCaller::JsonAsyncResponse& result)
             {
                 auto it=GetClient(method);
@@ -131,6 +139,7 @@ namespace gchrpc
             private:
             BaseClient::ptr NewClient(const Address& host)
             {
+                //success这里增加的所有客户端的Rep都将在同一个_requestor中处理
                 auto dis=std::bind(&Dispatcher::OnMessage,_dispatcher.get(),std::placeholders::_1,std::placeholders::_2);
                 BaseClient::ptr newclient=Clientfactory::create(host.first,host.second);
                 // PutClient(host,newclient);
@@ -156,11 +165,14 @@ namespace gchrpc
                 if(_enableDiscovery)
                 {
                     bool ret=_discovery_client->ServiceDiscover(method,host);
+                    //success这里如果没有发现服务，则返回nullptr
                     if(ret==false)
                     {
                         ELOG("无该方法的服务");
                         return nullptr;
                     }
+                    
+                    //success根据返回来的地址，获取客户端，如果没有则创建
                     retclient=GetClient(host);
                     if(retclient==nullptr)
                     {
@@ -204,7 +216,7 @@ namespace gchrpc
             Dispatcher::ptr _dispatcher;
             BaseClient::ptr _rpc_client;
             std::mutex _mutex;
-            std::unordered_map<Address,BaseClient::ptr,AddHash> _rpc_clients;
+            std::unordered_map<Address,BaseClient::ptr,AddHash> _rpc_clients; //success服务端的地址对应客户端的指针
         };
 
         class TopicClient
