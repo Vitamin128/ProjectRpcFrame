@@ -3,6 +3,8 @@
 #include"requestor.hpp"
 #include"rpc_caller.hpp"
 #include"rpc_registry.hpp"
+#include "rpc_topic.hpp"
+#include <memory>
 
 namespace gchrpc
 {
@@ -205,6 +207,55 @@ namespace gchrpc
             std::unordered_map<Address,BaseClient::ptr,AddHash> _rpc_clients;
         };
 
+        class TopicClient
+        {
+            public:
+            TopicClient(const std::string& ip,const int& port):
+            _requestor(std::make_shared<Requestor>()),
+            _dispatcher(std::make_shared<Dispatcher>()),
+            _topics(std::make_shared<TopicManager>(_requestor))
+            {
+                auto it1=std::bind(&Requestor::onResponse,_requestor.get(),std::placeholders::_1,std::placeholders::_2);
+                _dispatcher->registerHandler<TopicResponse>(MType::RSP_TOPIC,it1);
+
+                auto it2=std::bind(&TopicManager::onPublish,_topics.get(),std::placeholders::_1,std::placeholders::_2);
+                _dispatcher->registerHandler<TopicRequest>(MType::REQ_TOPIC, it2);
+
+                auto it3=std::bind(&Dispatcher::OnMessage,_dispatcher.get(),std::placeholders::_1,std::placeholders::_2);
+                _client=Clientfactory::create(ip,port);
+                _client->setMessageCallback(it3);
+                _client->connect();
+            }
+            bool Create(const std::string& key)
+            {
+                return _topics->createTopic(_client->connection(),key);
+            }
+            bool Delete(const std::string& key)
+            {
+                return _topics->deleteTopic(_client->connection(),key);
+            }
+            bool Cancel(const std::string& key)
+            {
+                return _topics->cancelTopic(_client->connection(),key);
+            }
+            bool Subscribe(const std::string& key,const TopicManager::SubCallBack& scb)
+            {
+                return _topics->takeTopic(_client->connection(), key, scb);
+            }
+            bool Publish(const std::string& key,const std::string& msg)
+            {
+                return _topics->publish(_client->connection(),msg,key);
+            }
+            void Shutdown()
+            {
+                _client->shutdown();
+            }
+            private:
+            Requestor::ptr _requestor;
+            Dispatcher::ptr _dispatcher;
+            BaseClient::ptr _client;
+            TopicManager::ptr _topics;
+        };
         
     }
 }
