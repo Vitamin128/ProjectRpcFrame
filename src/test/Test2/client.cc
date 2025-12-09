@@ -11,7 +11,8 @@ int main()
     params["num1"]=100;
     params["num2"]=100;
     Json::Value result;
-    client->call("Add",params,result);
+    client->call("cut",params,result);
+
     std::cout<<result.asInt()<<std::endl;
     while(1)
     {
