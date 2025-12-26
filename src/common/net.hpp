@@ -168,7 +168,7 @@ namespace gchrpc
             //关闭连接
             _conn->shutdown();
         }
-        virtual bool connected()
+        virtual bool connected() override
         {
             //检查连接是否进行
             return _conn->connected();
@@ -367,7 +367,7 @@ namespace gchrpc
         }
 
         //检查与服务端的连接
-        virtual bool connected()
+        virtual bool connected() override
         {
             return(_conn&&_conn->connected());
         }
