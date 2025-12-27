@@ -432,7 +432,7 @@ namespace gchrpc
         BaseConnection::ptr _conn; //和服务端的连接
         muduo::CountDownLatch _downlatch; //用于等待连接建立
         muduo::net::EventLoopThread _loopthread; //用于创建新的线程监听套接字
-        muduo::net::EventLoop *_baseloop; //用于监听套接字的线程
+        muduo::net::EventLoop *_baseloop; //存了子线程创建的muduo::net::EventLoop
         muduo::net::TcpClient _client; //用于建立连接的客户端
         
     };
