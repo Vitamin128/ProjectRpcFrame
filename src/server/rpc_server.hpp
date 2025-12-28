@@ -46,9 +46,7 @@ namespace gchrpc
         {
             public:
             using ptr=std::shared_ptr<RpcServer>;
-            RpcServer(const Address& access_addr,
-            bool enableRegistry=false,
-            const Address& registry_server_addr=Address())
+            RpcServer(const Address& access_addr,bool enableRegistry=false,const Address& registry_server_addr=Address())
             :_enableRegistry(enableRegistry),
             _access_addr(access_addr),
             _router(std::make_shared<RpcRouter>()),
