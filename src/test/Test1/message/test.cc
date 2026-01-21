@@ -318,6 +318,4 @@ int main()
     // std::cout<<(int)rrp1->rcode()<<std::endl;
     // std::cout<<rrp1->result()<<std::endl;
     // return 0;
-
-
 }
